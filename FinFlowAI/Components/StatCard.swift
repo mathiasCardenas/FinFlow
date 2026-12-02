@@ -42,19 +42,21 @@ public struct StatCard: View {
             
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(currencySymbol)
-                    .font(.title3)
+                    .font(.headline)
                     .fontWeight(.bold)
                     .foregroundColor(.white.opacity(0.9))
                 
                 Text(amount, format: .number.precision(.fractionLength(2)))
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
                 
                 Text(currencyCode)
-                    .font(.caption)
+                    .font(.caption2)
                     .fontWeight(.semibold)
                     .foregroundColor(.white.opacity(0.75))
-                    .padding(.leading, 2)
+                    .lineLimit(1)
             }
         }
         .padding(18)

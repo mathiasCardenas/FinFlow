@@ -49,6 +49,15 @@ public final class SupabaseService: ObservableObject {
     }
     
     public func restoreSession() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("UI_TEST_DEMO_MODE") {
+            self.currentUserId = "demo_user_finflow"
+            self.currentEmail = Self.demoEmail
+            self.isEmail2FAEnabled = false
+            self.isAuthenticated = true
+            return
+        }
+        #endif
         if let token = KeychainService.shared.read(forKey: "access_token"),
            !token.isEmpty,
            let uid = KeychainService.shared.read(forKey: "user_id"),

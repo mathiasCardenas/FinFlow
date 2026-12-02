@@ -52,8 +52,9 @@ public struct AnalyticsView: View {
                     // MARK: - Diagnóstico según Perfil Individual
                     VStack(alignment: .leading, spacing: 10) {
                         if store.profile.individualFocus == .freelancer {
-                            let monthlyExpense = max(store.currentMonthExpenseInBaseCurrency, 1.0)
-                            let runwayMonths = max(store.netBalanceInBaseCurrency / monthlyExpense, 0.0)
+                            let refExpense = store.currentMonthExpenseInBaseCurrency > 0
+                                ? store.currentMonthExpenseInBaseCurrency
+                                : store.totalExpenseInBaseCurrency
                             HStack {
                                 Label("Estabilidad Freelancer", systemImage: "shield.lefthalf.filled")
                                     .font(.headline)
@@ -64,9 +65,16 @@ public struct AnalyticsView: View {
                                     .fontWeight(.bold)
                                     .foregroundColor(.purple)
                             }
-                            Text("Colchón estimado al ritmo de gasto actual: \(String(format: "%.1f", runwayMonths)) mes(es) • Reserva sugerida este mes: \(store.baseCurrency.symbol) \(String(format: "%.2f", store.freelancerSuggestedReserveInBaseCurrency))")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                            if refExpense > 0 {
+                                let runwayMonths = max(store.netBalanceInBaseCurrency / refExpense, 0.0)
+                                Text("Colchón estimado al ritmo de gasto actual: \(String(format: "%.1f", runwayMonths)) mes(es) • Reserva sugerida este mes: \(store.baseCurrency.symbol) \(String(format: "%.2f", store.freelancerSuggestedReserveInBaseCurrency))")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else {
+                                Text("Reserva sugerida este mes: \(store.baseCurrency.symbol) \(String(format: "%.2f", store.freelancerSuggestedReserveInBaseCurrency)). Registra tus gastos del mes para calcular tu colchón en meses.")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
                         } else {
                             let refSalary = store.monthlyFixedSalaryInBaseCurrency > 0 ? store.monthlyFixedSalaryInBaseCurrency : store.currentMonthIncomeInBaseCurrency
                             let spent = store.currentMonthExpenseInBaseCurrency

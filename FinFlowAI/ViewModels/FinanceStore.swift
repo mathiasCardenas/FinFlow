@@ -202,6 +202,7 @@ public class FinanceStore: ObservableObject {
               let uid = currentUserId,
               !uid.isEmpty,
               !uid.hasPrefix("local_"),
+              !uid.hasPrefix("demo_"),
               SupabaseService.shared.isAuthenticated else { return }
         
         Task {
@@ -340,7 +341,8 @@ public class FinanceStore: ObservableObject {
               SupabaseConfig.isConfigured,
               let uid = currentUserId,
               !uid.isEmpty,
-              !uid.hasPrefix("local_") else { return }
+              !uid.hasPrefix("local_"),
+              !uid.hasPrefix("demo_") else { return }
         let prof = profile
         let base = baseCurrency
         Task {
@@ -518,6 +520,12 @@ public class FinanceStore: ObservableObject {
     public func seedSampleData(for profile: UserProfile) {
         let calendar = Calendar.current
         let now = Date()
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+        func inCurrentMonth(daysAgo: Int, hoursAgo: Int = 0) -> Date {
+            let candidate = calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now
+            let adjusted = calendar.date(byAdding: .hour, value: -hoursAgo, to: candidate) ?? candidate
+            return max(adjusted, monthStart.addingTimeInterval(3600))
+        }
         
         if profile.individualFocus == .freelancer {
             let t1 = TransactionItem(
@@ -529,7 +537,7 @@ public class FinanceStore: ObservableObject {
                 exchangeRateSource: "SUNAT Oficial (Compra)",
                 rateType: .buy,
                 baseCurrency: baseCurrency,
-                date: calendar.date(byAdding: .hour, value: -18, to: now) ?? now,
+                date: inCurrentMonth(daysAgo: 0, hoursAgo: 6),
                 categoryName: "Proyectos Freelance",
                 supplierOrClient: "Startup Lima SAC",
                 operationCode: "OP-784512"
@@ -543,20 +551,20 @@ public class FinanceStore: ObservableObject {
                 exchangeRateSource: "SUNAT Oficial (Venta)",
                 rateType: .sell,
                 baseCurrency: baseCurrency,
-                date: calendar.date(byAdding: .day, value: -2, to: now) ?? now,
+                date: inCurrentMonth(daysAgo: 1, hoursAgo: 4),
                 categoryName: "Servicios Digitales & SaaS",
                 supplierOrClient: "OpenAI / Cursor"
             )
             let t3 = TransactionItem(
                 title: "Almuerzo Reunión Cliente",
                 type: .expense,
-                originalAmount: 65.0,
+                originalAmount: 145.0,
                 originalCurrency: .pen,
                 exchangeRate: CurrencyConverterService.shared.getExchangeRate(from: .pen, to: baseCurrency, rateType: .sell),
                 exchangeRateSource: "SUNAT Oficial (Venta)",
                 rateType: .sell,
                 baseCurrency: baseCurrency,
-                date: calendar.date(byAdding: .day, value: -3, to: now) ?? now,
+                date: inCurrentMonth(daysAgo: 1, hoursAgo: 8),
                 categoryName: "Alimentación & Delivery",
                 supplierOrClient: "La Lucha Sanguchería"
             )
@@ -569,7 +577,7 @@ public class FinanceStore: ObservableObject {
                 exchangeRateSource: "Mercado / Paralelo (Compra)",
                 rateType: .buy,
                 baseCurrency: baseCurrency,
-                date: calendar.date(byAdding: .day, value: -6, to: now) ?? now,
+                date: inCurrentMonth(daysAgo: 2, hoursAgo: 2),
                 categoryName: "Proyectos Freelance",
                 supplierOrClient: "Estudio Contable Sur"
             )
@@ -1336,6 +1344,37 @@ public class FinanceStore: ObservableObject {
             transactions: transactions
         )
     }
+    
+    #if DEBUG
+    public func presentDebugOCRConfirmDraft() {
+        let scan = ScannedReceiptResult(
+            title: "Pago AWS & Cloud Hosting",
+            supplierOrClient: "Amazon Web Services",
+            amount: 42.50,
+            currency: .usd,
+            date: Date(),
+            hasDetectedExactDate: true,
+            datePrecision: .exactDateTime,
+            suggestedType: .expense,
+            suggestedCategory: "Servicios Digitales & SaaS",
+            operationCode: "OP-948215",
+            fingerprint: "debug-ocr-preview",
+            rawText: "AMAZON WEB SERVICES\nTOTAL USD 42.50",
+            isLikelyFinancialDocument: true
+        )
+        let draft = DetectedReceiptDraft(
+            sourceLabel: "Captura detectada automáticamente (Apple Vision OCR)",
+            assetID: nil,
+            assetCreationDate: Date(),
+            previewImage: nil,
+            pdfURL: nil,
+            scanResult: scan,
+            windowSeconds: 120
+        )
+        ScreenshotAutoDetectorService.shared.pendingDraft = draft
+        pendingDetectedDraft = draft
+    }
+    #endif
     
     public func deleteCurrentAccountData() async throws {
         let uid = currentUserId ?? ""

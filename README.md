@@ -18,10 +18,13 @@
 * La volatilidad del tipo de cambio afecta el flujo de caja sin que el usuario pueda anticiparlo.
 
 ### Solución de FinFlow AI:
-1. **Moneda Base Contable:** El usuario define una moneda principal (por defecto `🇵🇪 PEN` Soles). Toda la contabilidad y balances se consolidan en esa moneda.
-2. **Registro Dual y Anti-Duplicados:** Guarda monto y divisa original, tasa Compra/Venta, fecha/hora exacta y código de operación, bloqueando duplicados multi-criterio.
-3. **Escáner Inteligente con Cámara, Galería, PDF y Auto-Captura (IA On-Device):** Lee boletas, PDFs y capturas bancarias (Yape, BCP, Interbank) sin enviar fotos a internet.
-4. **Inteligencia, Proyecciones y Nube Segura:** Alerta sobre gastos anómalos ($\mu + 1.75\sigma$), proyecta caja a 30/60/90 días, simula riesgo cambiario ($\pm 15\%$) y sincroniza cuentas en **Supabase** con **JWT en iOS Keychain**, **2FA TOTP** y **Row Level Security (RLS)**.
+1. **Moneda Base Contable:** El usuario define una moneda principal (por defecto `🇵🇪 PEN` Soles). Toda la contabilidad y balances se consolidan en esa moneda con conversión visual instantánea.
+2. **Registro Cero-Fricción en Segundos:**
+   * **Express 1-Toque & Modo Ráfaga:** Atajos frecuentes personalizables, chips de monto rápido y registro continuo para ventas o gastos seguidos sin salir de la pantalla.
+   * **Auto-Detección de Capturas y Boletas (2 min):** Al volver a la app tras tomar captura de Yape, BCP o Interbank (o fotografiar una boleta), Apple Vision la analiza automáticamente y abre una confirmación en 1 toque.
+   * **Share Extension & Centro de Control (iOS 18+):** Comparte imágenes o PDFs directo desde tu app bancaria o Archivos hacia FinFlow AI, o lanza el escáner/registro desde el Centro de Control, Widgets y Siri Shortcuts.
+3. **Escáner Inteligente On-Device (Apple Vision + PDFKit) y Anti-Duplicados:** Lee boletas, PDFs y constancias bancarias localmente (sin enviar fotos a servidores externos), extrayendo comercio, divisa, monto, fecha/hora exacta y Nro. de operación con bloqueo multi-criterio de duplicados.
+4. **Inteligencia, Proyecciones y Nube Segura:** Alerta sobre gastos anómalos ($\mu + 1.75\sigma$), proyecta flujo de caja a 30/60/90 días, simula riesgo cambiario ($\pm 15\%$) y sincroniza cuentas individuales y de empresa (con roles) en **Supabase** usando **JWT en iOS Keychain**, **2FA por correo OTP** y **Row Level Security (RLS)**.
 
 ---
 
@@ -160,7 +163,7 @@ FinFlowAI/
 1. **Configurar secretos de Supabase (fuera de Git):**
    - Duplica `FinFlowAI/Secrets.example.plist` como `FinFlowAI/Secrets.plist` (este archivo está excluido en `.gitignore`).
    - Ingresa tu `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Publishable key).
-   - Ejecuta [`supabase_schema.sql`](file:///Users/mathi/.gemini/antigravity/scratch/FinFlowAI/FinFlowAI/supabase_schema.sql) en el **SQL Editor** de tu proyecto Supabase para crear `profiles`, `transactions` y sus políticas RLS.
+   - Ejecuta [`supabase_schema.sql`](file:///Users/mathi/.gemini/antigravity/scratch/FinFlowAI/FinFlowAI/supabase_schema.sql) en el **SQL Editor** de tu proyecto Supabase para crear `companies`, `company_members`, `profiles`, `transactions`, `budgets`, `pending_invoices`, sus políticas RLS y las RPCs seguras.
 2. **Regenerar proyecto Xcode (si agregas archivos o `Secrets.plist`):**
 ```bash
 python3 /Users/mathi/.gemini/antigravity/scratch/generate_xcodeproj.py
@@ -179,17 +182,28 @@ xcodebuild -project /Users/mathi/.gemini/antigravity/scratch/FinFlowAI/FinFlowAI
 3. Observa el indicador de análisis de **Apple Vision (`VNRecognizeTextRequest`)**, verifica el monto, divisa, fecha/hora exacta y código de operación extraídos automáticamente (con alerta anti-duplicados y detección estadística de anomalías $\mu + 1.75\sigma$) y confirma el registro.
 
 ### Capturas y Enlaces de Presentación:
-* **Capturas de la app en uso (3+):**
-  * *(Agregar capturas reales en `docs/screenshots/` antes de la entrega)*:
-    1. `docs/screenshots/dashboard.png` — Dashboard multimoneda consolidado y gráficos Swift Charts
-    2. `docs/screenshots/ocr_confirm.png` — Confirmación rápida con Apple Vision OCR
-    3. `docs/screenshots/analytics.png` — Proyección de flujo de caja y simulador cambiario
+
+| Dashboard Multimoneda & Swift Charts | Registro Express 1-Toque & Modo Ráfaga | Confirmación Rápida con Apple Vision OCR |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/dashboard.png" width="240" alt="Dashboard Multimoneda"/> | <img src="docs/screenshots/express_register.png" width="240" alt="Registro Express 1-Toque"/> | <img src="docs/screenshots/ocr_confirm.png" width="240" alt="Confirmación Rápida OCR"/> |
+| Balance consolidado, accesos Express/PDF/Captura y Radar Freelancer. | Atajos frecuentes, chips de monto y Modo Ráfaga continuo. | Extracción automática de monto, divisa, fecha exacta y `Nro. Op`. |
+
+| Escáner Cámara, Galería & PDF | Historial Multimoneda | Analytics & Proyección IA | Presupuestos Mensuales |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/add_scanner.png" width="200" alt="Escáner OCR y PDF"/> | <img src="docs/screenshots/history.png" width="200" alt="Historial Multimoneda"/> | <img src="docs/screenshots/analytics.png" width="200" alt="Analytics y Proyección"/> | <img src="docs/screenshots/budgets.png" width="200" alt="Presupuestos y Cuentas"/> |
+| Cámara con galería directa, PDFKit y tasa Compra/Venta. | Filtros, buscador y badges de tasa + código de operación. | Proyección 30/60/90 días y simulador cambiario ±15%. | Límites mensuales sincronizados en la nube. |
+
 * **Video Demo en YouTube (3 a 5 min narrado):** `[Enlace pendiente: Video Demo en YouTube]`
 * **Ficha en Vitrina Tecsup:** `[Enlace pendiente: Ficha en Vitrina Tecsup]`
+* **Diapositivas (Google Slides):** `[Enlace pendiente: Presentación en Google Slides]`
 
 ---
 
 ## 10. 📜 Historial de Cambios (Changelog)
+
+### [v2.7.1] — Pulido Visual de Tarjetas/Historial y Capturas Oficiales en README
+* **Ajuste tipográfico y responsive (`StatCard.swift`, `TransactionRowView.swift`, `BudgetsAndPendingView.swift`, `AnalyticsView.swift`):** Evitado el salto de línea en montos grandes dentro de `StatCard` y filas de `TransactionRowView` (`.lineLimit(1)` + `.minimumScaleFactor` + `.layoutPriority(1)` + scroll horizontal en badges), corregido el título truncado en `BudgetsAndPendingView` (`"Presupuestos"`) y mejorado el cálculo de estabilidad Freelancer cuando aún no hay gastos en el mes actual.
+* **Datos demo consistentes en mes vigente y soporte de captura (`FinanceStore.swift`, `SupabaseService.swift`, `ContentView.swift`):** Asegurado que `seedSampleData` genere movimientos dentro del mes calendario actual para reflejar barras reales en Presupuestos y Analytics, añadido modo `#if DEBUG` `UI_TEST_DEMO_MODE` / `SHOW_OCR_CONFIRM_DEMO` (excluyendo `demo_` de sincronización remota) y agregadas 7 capturas reales de la app en `docs/screenshots/` integradas en `README.md`.
 
 ### [v2.7.0] — MVVM Estricto, Sync Completo de Presupuestos/Cuentas, Eliminación Total y Preparación App Store
 * **Arquitectura MVVM pura (`AuthViewModel.swift`, `FinanceStore.swift`, `AuthView.swift`, `ContentView.swift`, `DashboardView.swift`, `SettingsView.swift`, `AddTransactionView.swift`, `QuickConfirmTransactionSheet.swift`, `QuickExpressRegisterView.swift`, `BudgetsAndPendingView.swift`, `OnboardingView.swift`, `CompanyTeamView.swift`):** Creado `AuthViewModel` y ampliado `FinanceStore` como fachada única de estado y acciones hacia los servicios, eliminando observaciones y llamadas directas a singletons (`*.shared`) desde todas las vistas.

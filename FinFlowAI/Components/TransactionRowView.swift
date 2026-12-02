@@ -4,15 +4,15 @@ public struct TransactionRowView: View {
     public let transaction: TransactionItem
     
     public var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             // Icono del Tipo / Categoria
             ZStack {
                 Circle()
                     .fill(transaction.type == .income ? Color.green.opacity(0.15) : Color.red.opacity(0.15))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
                 
                 Image(systemName: transaction.type.iconName)
-                    .font(.title3)
+                    .font(.headline)
                     .foregroundColor(transaction.type.color)
             }
             
@@ -45,31 +45,32 @@ public struct TransactionRowView: View {
                     .minimumScaleFactor(0.85)
                 
                 // Badges de Moneda y Entidad
-                HStack(spacing: 6) {
-                    CurrencyBadge(
-                        currency: transaction.originalCurrency,
-                        showRate: transaction.originalCurrency == transaction.baseCurrency ? nil : transaction.exchangeRate,
-                        isManual: transaction.isManualRate
-                    )
-                    
-                    if let opCode = transaction.operationCode, !opCode.isEmpty {
-                        Text("Op: \(opCode)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(.indigo)
-                            .lineLimit(1)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.indigo.opacity(0.1))
-                            .clipShape(Capsule())
-                            .fixedSize(horizontal: true, vertical: true)
-                    }
-                    
-                    if !transaction.supplierOrClient.isEmpty {
-                        Text(transaction.supplierOrClient)
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        CurrencyBadge(
+                            currency: transaction.originalCurrency,
+                            showRate: transaction.originalCurrency == transaction.baseCurrency ? nil : transaction.exchangeRate,
+                            isManual: transaction.isManualRate
+                        )
+                        
+                        if let opCode = transaction.operationCode, !opCode.isEmpty {
+                            Text("Op: \(opCode)")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(.indigo)
+                                .lineLimit(1)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.indigo.opacity(0.1))
+                                .clipShape(Capsule())
+                                .fixedSize(horizontal: true, vertical: true)
+                        }
+                        
+                        if !transaction.supplierOrClient.isEmpty {
+                            Text(transaction.supplierOrClient)
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .padding(.top, 1)
@@ -81,8 +82,7 @@ public struct TransactionRowView: View {
                         .lineLimit(1)
                 }
             }
-            
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             
             // Montos (Convertido + Original si difiere)
             VStack(alignment: .trailing, spacing: 3) {
@@ -94,13 +94,18 @@ public struct TransactionRowView: View {
                 .font(.callout)
                 .fontWeight(.bold)
                 .foregroundColor(transaction.type == .income ? .green : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 
                 if transaction.originalCurrency != transaction.baseCurrency {
                     Text("Orig: \(transaction.originalCurrency.symbol)\(String(format: "%.2f", transaction.originalAmount)) \(transaction.originalCurrency.rawValue)")
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
+            .layoutPriority(1)
         }
         .padding(.vertical, 8)
     }

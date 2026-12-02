@@ -38,7 +38,7 @@ public struct BudgetsAndPendingView: View {
                     pendingInvoicesSection
                 }
             }
-            .navigationTitle(selectedSection == 0 ? "Presupuestos Mensuales" : "Obligaciones & Cobros")
+            .navigationTitle(selectedSection == 0 ? "Presupuestos" : "Obligaciones")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: {

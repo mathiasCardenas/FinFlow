@@ -99,6 +99,11 @@ public struct ContentView: View {
             if ProcessInfo.processInfo.arguments.contains("SHOW_EXPRESS_SHEET") {
                 showingExpressSheet = true
             }
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("SHOW_OCR_CONFIRM_DEMO") {
+                store.presentDebugOCRConfirmDraft()
+            }
+            #endif
             if let tabArg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("TAB_") }) {
                 let tabNum = Int(tabArg.replacingOccurrences(of: "TAB_", with: "")) ?? 0
                 selectedTab = tabNum
