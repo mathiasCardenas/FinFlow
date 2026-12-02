@@ -7,7 +7,11 @@ public struct OnboardingView: View {
     @State private var selectedEntity: AccountEntityType = .individual
     @State private var selectedFocus: IndividualFocus = .freelancer
     @State private var companyName: String = ""
+    @State private var joinCompanyMode: Bool = false
+    @State private var companyInviteCodeInput: String = ""
     @State private var selectedCompanyRole: CompanyRole = .admin
+    @State private var isSubmittingOnboarding: Bool = false
+    @State private var onboardingError: String? = nil
     @State private var displayName: String = ""
     @State private var baseCurrency: CurrencyCode = .pen
     @State private var fixedSalaryString: String = ""
@@ -57,15 +61,20 @@ public struct OnboardingView: View {
                     }
                     
                     Button(action: handleContinue) {
-                        Text(step < 2 ? "Continuar" : "Comenzar")
-                            .fontWeight(.bold)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(canProceed ? Color.indigo : Color.gray.opacity(0.35))
-                            .foregroundColor(.white)
-                            .cornerRadius(14)
+                        HStack {
+                            if isSubmittingOnboarding {
+                                ProgressView().tint(.white)
+                            }
+                            Text(step < 2 ? "Continuar" : "Comenzar")
+                                .fontWeight(.bold)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(canProceed && !isSubmittingOnboarding ? Color.indigo : Color.gray.opacity(0.35))
+                        .foregroundColor(.white)
+                        .cornerRadius(14)
                     }
-                    .disabled(!canProceed)
+                    .disabled(!canProceed || isSubmittingOnboarding)
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
@@ -77,6 +86,9 @@ public struct OnboardingView: View {
     
     private var canProceed: Bool {
         if step == 1 && selectedEntity == .business {
+            if joinCompanyMode {
+                return !companyInviteCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
             return !companyName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         return true
@@ -228,41 +240,62 @@ public struct OnboardingView: View {
                     .foregroundColor(.secondary)
             }
             
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Nombre de la empresa o negocio")
+            Picker("Modo de empresa", selection: $joinCompanyMode) {
+                Text("Crear Empresa").tag(false)
+                Text("Tengo Código").tag(true)
+            }
+            .pickerStyle(.segmented)
+            
+            if joinCompanyMode {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Código de invitación de tu empresa")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    TextField("Ej. FF-84K2A", text: $companyInviteCodeInput)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .padding(12)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(12)
+                }
+                
+                Text("Tu rol (Subjefe o Trabajador) se asignará automáticamente según la invitación de tu jefe.")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                TextField("Ej. Estudio Nova SAC", text: $companyName)
-                    .padding(12)
-                    .background(Color(UIColor.secondarySystemGroupedBackground))
-                    .cornerRadius(12)
-            }
-            
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.indigo.opacity(0.15))
-                            .frame(width: 44, height: 44)
-                        Image(systemName: CompanyRole.admin.iconName)
-                            .foregroundColor(.indigo)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Cuenta Principal: \(CompanyRole.admin.rawValue)")
-                            .font(.subheadline)
-                            .fontWeight(.bold)
-                        Text("Como creador de la empresa tendrás acceso total a balances, reportes y futuras subcuentas de tu equipo.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Nombre de la empresa o negocio")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    TextField("Ej. Estudio Nova SAC", text: $companyName)
+                        .padding(12)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(12)
                 }
-                .padding(14)
-                .background(Color(UIColor.secondarySystemGroupedBackground))
-                .cornerRadius(14)
-            }
-            .onAppear {
-                selectedCompanyRole = .admin
+                
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle()
+                                .fill(Color.indigo.opacity(0.15))
+                                .frame(width: 44, height: 44)
+                            Image(systemName: CompanyRole.admin.iconName)
+                                .foregroundColor(.indigo)
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Cuenta Principal: \(CompanyRole.admin.rawValue)")
+                                .font(.subheadline)
+                                .fontWeight(.bold)
+                            Text("Como creador tendrás acceso total y un código para invitar a tus subjefes y trabajadores.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(14)
+                    .background(Color(UIColor.secondarySystemGroupedBackground))
+                    .cornerRadius(14)
+                }
             }
         }
     }
@@ -368,6 +401,12 @@ public struct OnboardingView: View {
                 .padding(14)
                 .background(Color(UIColor.secondarySystemGroupedBackground))
                 .cornerRadius(14)
+                
+                if let err = onboardingError {
+                    Text(err)
+                        .font(.caption)
+                        .foregroundColor(.red)
+                }
             }
         }
     }
@@ -380,21 +419,50 @@ public struct OnboardingView: View {
         
         let salaryVal = Double(fixedSalaryString.replacingOccurrences(of: ",", with: ".")) ?? 0.0
         if enableAutoCapture {
-            ScreenshotAutoDetectorService.shared.requestAuthorization { _ in }
+            store.requestPhotoAuthorization()
         }
         
-        store.completeOnboarding(
-            name: displayName,
-            entityType: selectedEntity,
-            focus: selectedFocus,
-            companyName: companyName,
-            companyRole: selectedCompanyRole,
-            baseCurrency: baseCurrency,
-            monthlyFixedSalary: salaryVal,
-            salaryCurrency: salaryCurrency,
-            salaryPayDay: salaryPayDay,
-            reservePercentTarget: reservePercent,
-            autoCaptureEnabled: enableAutoCapture
-        )
+        if selectedEntity == .business {
+            onboardingError = nil
+            isSubmittingOnboarding = true
+            Task {
+                do {
+                    if joinCompanyMode {
+                        try await store.joinCompanyAndCompleteOnboarding(
+                            memberDisplayName: displayName,
+                            inviteCode: companyInviteCodeInput,
+                            baseCurrency: baseCurrency,
+                            autoCaptureEnabled: enableAutoCapture
+                        )
+                    } else {
+                        try await store.createCompanyAndCompleteOnboarding(
+                            ownerDisplayName: displayName,
+                            companyName: companyName,
+                            baseCurrency: baseCurrency,
+                            autoCaptureEnabled: enableAutoCapture
+                        )
+                    }
+                } catch {
+                    await MainActor.run {
+                        self.onboardingError = error.localizedDescription
+                    }
+                }
+                await MainActor.run {
+                    self.isSubmittingOnboarding = false
+                }
+            }
+        } else {
+            store.completeOnboarding(
+                name: displayName,
+                entityType: selectedEntity,
+                focus: selectedFocus,
+                baseCurrency: baseCurrency,
+                monthlyFixedSalary: salaryVal,
+                salaryCurrency: salaryCurrency,
+                salaryPayDay: salaryPayDay,
+                reservePercentTarget: reservePercent,
+                autoCaptureEnabled: enableAutoCapture
+            )
+        }
     }
 }

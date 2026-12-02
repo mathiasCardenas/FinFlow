@@ -26,8 +26,9 @@ public class CurrencyConverterService: ObservableObject {
     ]
     
     @Published public var isFetchingLive: Bool = false
-    @Published public var lastUpdated: Date = Date()
+    @Published public var lastUpdated: Date? = nil
     @Published public var lastFetchError: String? = nil
+    @Published public var lastFetchSuccessMessage: String? = nil
     
     private init() {
         Task {
@@ -47,7 +48,8 @@ public class CurrencyConverterService: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-                lastFetchError = "No se pudo actualizar tasas (respuesta inválida). Usando tasas locales."
+                lastFetchSuccessMessage = nil
+                lastFetchError = "No se pudieron actualizar las tasas (respuesta inválida). Usando respaldo local."
                 return
             }
             
@@ -61,19 +63,22 @@ public class CurrencyConverterService: ObservableObject {
                 }
                 
                 if let penRate = rates["PEN"] {
-                    // Calculamos spread de compra y venta automático
+                    // Calculamos spread de compra y venta automático sobre tasa interbancaria en vivo
                     sunatUSDBuy = penRate * 0.997
                     sunatUSDSell = penRate * 1.003
                     marketUSDBuy = penRate * 0.999
                     marketUSDSell = penRate * 1.006
                 }
                 
-                lastUpdated = Date()
-                print("Tipos de cambio actualizados en vivo exitosamente!")
+                let now = Date()
+                lastUpdated = now
+                let fmt = DateFormatter()
+                fmt.dateFormat = "dd/MM/yyyy HH:mm:ss"
+                lastFetchSuccessMessage = "Actualizado: \(fmt.string(from: now))"
             }
         } catch {
-            lastFetchError = "Sin conexión: usando tasas locales de respaldo."
-            print("Modo Offline: Usando tasas locales de respaldo (\(error.localizedDescription))")
+            lastFetchSuccessMessage = nil
+            lastFetchError = "Error de red: sin conexión para consultar tasas en vivo."
         }
     }
     

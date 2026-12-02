@@ -115,20 +115,11 @@ public final class ScreenshotAutoDetectorService: ObservableObject {
         
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        if settings.screenshotsOnly {
-            options.predicate = NSPredicate(
-                format: "mediaType == %d AND creationDate >= %@ AND (mediaSubtype & %d) != 0",
-                PHAssetMediaType.image.rawValue,
-                cutoffDate as NSDate,
-                PHAssetMediaSubtype.photoScreenshot.rawValue
-            )
-        } else {
-            options.predicate = NSPredicate(
-                format: "mediaType == %d AND creationDate >= %@",
-                PHAssetMediaType.image.rawValue,
-                cutoffDate as NSDate
-            )
-        }
+        options.predicate = NSPredicate(
+            format: "mediaType == %d AND creationDate >= %@",
+            PHAssetMediaType.image.rawValue,
+            cutoffDate as NSDate
+        )
         options.fetchLimit = 5
         
         let assets = PHAsset.fetchAssets(with: options)

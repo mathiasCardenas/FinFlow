@@ -73,6 +73,13 @@ public struct TransactionRowView: View {
                     }
                 }
                 .padding(.top, 1)
+                
+                if transaction.companyId != nil, let author = transaction.createdByEmail, !author.isEmpty {
+                    Text("Por: \(author)")
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
             }
             
             Spacer()

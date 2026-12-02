@@ -78,6 +78,22 @@ public enum CompanyRole: String, CaseIterable, Codable, Identifiable {
         case .worker: return "person.crop.circle.badge.plus"
         }
     }
+    
+    public var canViewAnalyticsAndBudgets: Bool {
+        self != .worker
+    }
+    
+    public var canDeleteTransactions: Bool {
+        self != .worker
+    }
+    
+    public var canManageTeam: Bool {
+        self != .worker
+    }
+    
+    public var isAdmin: Bool {
+        self == .admin
+    }
 }
 
 public struct QuickPreset: Identifiable, Codable, Hashable {
@@ -132,7 +148,7 @@ public struct AutoCaptureSettings: Codable, Equatable {
     public init(
         isEnabled: Bool = true,
         detectionWindowMinutes: Int = 2,
-        screenshotsOnly: Bool = true
+        screenshotsOnly: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.detectionWindowMinutes = detectionWindowMinutes
@@ -145,7 +161,9 @@ public struct UserProfile: Codable, Equatable {
     public var displayName: String
     public var entityType: AccountEntityType
     public var individualFocus: IndividualFocus
+    public var companyId: String?
     public var companyName: String
+    public var companyInviteCode: String?
     public var companyRole: CompanyRole
     public var monthlyFixedSalary: Double
     public var salaryCurrency: CurrencyCode
@@ -159,7 +177,9 @@ public struct UserProfile: Codable, Equatable {
         displayName: String = "",
         entityType: AccountEntityType = .individual,
         individualFocus: IndividualFocus = .freelancer,
+        companyId: String? = nil,
         companyName: String = "",
+        companyInviteCode: String? = nil,
         companyRole: CompanyRole = .admin,
         monthlyFixedSalary: Double = 0.0,
         salaryCurrency: CurrencyCode = .usd,
@@ -172,7 +192,9 @@ public struct UserProfile: Codable, Equatable {
         self.displayName = displayName
         self.entityType = entityType
         self.individualFocus = individualFocus
+        self.companyId = companyId
         self.companyName = companyName
+        self.companyInviteCode = companyInviteCode
         self.companyRole = companyRole
         self.monthlyFixedSalary = monthlyFixedSalary
         self.salaryCurrency = salaryCurrency
@@ -184,7 +206,8 @@ public struct UserProfile: Codable, Equatable {
     
     private enum CodingKeys: String, CodingKey {
         case hasCompletedOnboarding, displayName, entityType, individualFocus
-        case companyName, companyRole, monthlyFixedSalary, salaryCurrency
+        case companyId, companyName, companyInviteCode, companyRole
+        case monthlyFixedSalary, salaryCurrency
         case salaryPayDay, reservePercentTarget, autoCapture, quickPresets
     }
     
@@ -194,7 +217,9 @@ public struct UserProfile: Codable, Equatable {
         displayName = try c.decodeIfPresent(String.self, forKey: .displayName) ?? ""
         entityType = try c.decodeIfPresent(AccountEntityType.self, forKey: .entityType) ?? .individual
         individualFocus = try c.decodeIfPresent(IndividualFocus.self, forKey: .individualFocus) ?? .freelancer
+        companyId = try c.decodeIfPresent(String.self, forKey: .companyId)
         companyName = try c.decodeIfPresent(String.self, forKey: .companyName) ?? ""
+        companyInviteCode = try c.decodeIfPresent(String.self, forKey: .companyInviteCode)
         companyRole = try c.decodeIfPresent(CompanyRole.self, forKey: .companyRole) ?? .admin
         monthlyFixedSalary = try c.decodeIfPresent(Double.self, forKey: .monthlyFixedSalary) ?? 0.0
         salaryCurrency = try c.decodeIfPresent(CurrencyCode.self, forKey: .salaryCurrency) ?? .usd

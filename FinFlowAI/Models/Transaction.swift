@@ -29,6 +29,10 @@ public struct TransactionItem: Identifiable, Codable {
     public var sourceAssetID: String?
     public var operationCode: String?
     public var receiptFingerprint: String?
+    
+    // Modo Empresa multiusuario
+    public var companyId: String?
+    public var createdByEmail: String?
 
     public init(
         id: UUID = UUID(),
@@ -49,7 +53,9 @@ public struct TransactionItem: Identifiable, Codable {
         supplierOrClient: String = "",
         sourceAssetID: String? = nil,
         operationCode: String? = nil,
-        receiptFingerprint: String? = nil
+        receiptFingerprint: String? = nil,
+        companyId: String? = nil,
+        createdByEmail: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -71,6 +77,8 @@ public struct TransactionItem: Identifiable, Codable {
         self.sourceAssetID = sourceAssetID
         self.operationCode = operationCode
         self.receiptFingerprint = receiptFingerprint
+        self.companyId = companyId
+        self.createdByEmail = createdByEmail
     }
     
     private enum CodingKeys: String, CodingKey {
@@ -78,6 +86,7 @@ public struct TransactionItem: Identifiable, Codable {
         case exchangeRateSource, rateType, isManualRate, baseCurrency, convertedAmount
         case date, datePrecision, categoryName, notes, isAnomaly, supplierOrClient
         case sourceAssetID, operationCode, receiptFingerprint
+        case companyId, createdByEmail
     }
     
     public init(from decoder: Decoder) throws {
@@ -102,5 +111,7 @@ public struct TransactionItem: Identifiable, Codable {
         sourceAssetID = try container.decodeIfPresent(String.self, forKey: .sourceAssetID)
         operationCode = try container.decodeIfPresent(String.self, forKey: .operationCode)
         receiptFingerprint = try container.decodeIfPresent(String.self, forKey: .receiptFingerprint)
+        companyId = try container.decodeIfPresent(String.self, forKey: .companyId)
+        createdByEmail = try container.decodeIfPresent(String.self, forKey: .createdByEmail)
     }
 }

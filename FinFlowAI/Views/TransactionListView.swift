@@ -5,6 +5,13 @@ public struct TransactionListView: View {
     @State private var searchText = ""
     @State private var filterType: FilterOption = .all
     
+    private var canDelete: Bool {
+        if store.profile.entityType == .business {
+            return store.profile.companyRole.canDeleteTransactions
+        }
+        return true
+    }
+    
     enum FilterOption: String, CaseIterable, Identifiable {
         case all = "Todos"
         case income = "Ingresos"
@@ -62,10 +69,10 @@ public struct TransactionListView: View {
                         ForEach(filteredTransactions) { item in
                             TransactionRowView(transaction: item)
                         }
-                        .onDelete { offsets in
+                        .onDelete(perform: canDelete ? { offsets in
                             let idsToDelete = offsets.map { filteredTransactions[$0].id }
                             store.deleteTransactions(withIDs: idsToDelete)
-                        }
+                        } : nil)
                     }
                     .listStyle(.insetGrouped)
                 }
