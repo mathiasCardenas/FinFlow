@@ -1,0 +1,662 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C17A471C94E75859ADAAFE06 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9E1C6CF9AE5C54B7ABABAC /* ContentView.swift */; };
+		A45C3C248D1D5EE2BFC528D3 /* FinFlowAIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146EC1A9F7515FABB403F7A6 /* FinFlowAIApp.swift */; };
+		F4D4CD7183915EE890B77DA9 /* FinanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FD152180ED5363B8C26248 /* FinanceStore.swift */; };
+		81F4D99D6E915D38AF19D4D4 /* AccountProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 875AB82DC0F15A0B938F9A30 /* AccountProfile.swift */; };
+		39BCEA47180350FE8A392E71 /* Budget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03DC1C2A0A1F5B17A575B5A8 /* Budget.swift */; };
+		08AD55176E2B5201B9341293 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66B1D8A125E5827B961C278 /* Category.swift */; };
+		3C902E304A1F52F191C41DFD /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813AEC0D739A565AACBA4754 /* Currency.swift */; };
+		A781600E650C5A1C97BEC5E1 /* PendingInvoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = C96CDF2C973F588595F717B0 /* PendingInvoice.swift */; };
+		C596AB0DCEF65BB1AEC443D7 /* Transaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13242B470C15597BD89B37E /* Transaction.swift */; };
+		CD8015CCB65C5933A20E9F97 /* CameraWithGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4ED52CA8BF159778A48DFA1 /* CameraWithGalleryView.swift */; };
+		8E2C4DFC0D2D58F48E5907F3 /* CurrencyBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 588DA2DACA125820A0CD73B4 /* CurrencyBadge.swift */; };
+		D2D53E4FA4175609AAA7E77E /* ImagePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 506B3FE8F5775B2B938348E2 /* ImagePickerView.swift */; };
+		1A89F10ACE73504AA47AA84D /* StatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA9A0B49F0C25689BA0AAD1B /* StatCard.swift */; };
+		EA69A6A6FCF85BB59D1CA7D3 /* TransactionRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FD52265E1C253628F1EBEC8 /* TransactionRowView.swift */; };
+		3AD321FF3AAA5DF79414500D /* FinFlowShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 054389732F955103AD540DBD /* FinFlowShortcuts.swift */; };
+		2E3CA579E3BB50599F11A299 /* ControlIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89CEC30C0FF5A6DB0A0F2DE /* ControlIntents.swift */; };
+		1A9F3B78952856D8A0A3EBD7 /* AddTransactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E811CD71775D4FA904F5CB /* AddTransactionView.swift */; };
+		C6371DB4DC9B564A935F8A6E /* AnalyticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E3A09043CA5D679E9EBC2B /* AnalyticsView.swift */; };
+		042B27703E0F5BE8A32D8E21 /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F63DE36EFAA55530AB6F2C5A /* AuthView.swift */; };
+		F8241D0FDEC55228B1C5B70B /* BudgetsAndPendingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 431930174C545073A7D0DF4E /* BudgetsAndPendingView.swift */; };
+		F5CD4E2BF69C5DBB888EDB86 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12092050F00356BC9D326226 /* DashboardView.swift */; };
+		33B3C77815F152568F2ABDAC /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43CE6B28D42A51CFA740A1FD /* OnboardingView.swift */; };
+		3DD9D30A84B0537681487549 /* QuickConfirmTransactionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E98539E63253749D3C2E62 /* QuickConfirmTransactionSheet.swift */; };
+		9875D8F2531251198186BE9C /* QuickExpressRegisterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45879108392954308210673B /* QuickExpressRegisterView.swift */; };
+		6D4F68D38AC8546F94D4008F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4632EDD39BF54F2983E2D3E /* SettingsView.swift */; };
+		4D340D3780B056F78DF59019 /* TransactionListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FD6B267B4ED5822AEEAFABC /* TransactionListView.swift */; };
+		BFDCB6E7B3EC5CEA91005E7A /* AppGroupBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7EB7364016524285813CF2 /* AppGroupBridge.swift */; };
+		EC457732AD9F5FD6B599DEA1 /* CurrencyConverterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33081D03DEE25467B0635CA3 /* CurrencyConverterService.swift */; };
+		986DDFC6215D522A9BDB4E40 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956F2B19C5EA54ECBB1308B2 /* KeychainService.swift */; };
+		688BF22E09195B4E836EEAB5 /* PDFReportGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2053FDDCB3EC5910907C6BD0 /* PDFReportGenerator.swift */; };
+		F2893DF0A7DB5BDCB94186E8 /* PersistenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E6C4D0F500D51959EE32E79 /* PersistenceService.swift */; };
+		F75E0FD6B9D558C0A43DF072 /* ReceiptScannerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B536135FEE8D5912A15CBF8D /* ReceiptScannerService.swift */; };
+		B77A57F7F4D45B5F90987D9F /* ScreenshotAutoDetectorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202291BC81E15AF5AEA8CFC4 /* ScreenshotAutoDetectorService.swift */; };
+		FA42927F2EB25834B3EDC9F5 /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36060A329D1F56EFBC6002DF /* SupabaseConfig.swift */; };
+		9AF255DBE8CE55D5B0F73CB0 /* SupabaseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05036311003E5D29B5136407 /* SupabaseService.swift */; };
+		BF4B5FC59FC8517A9F4ED7DA /* FinFlowControlsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41492AB169E5131B82B0662 /* FinFlowControlsBundle.swift */; };
+		E54BF4518301598C89A90ADE /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66B1D8A125E5827B961C278 /* Category.swift */; };
+		C2D5A95ABF3B516EADCED66E /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813AEC0D739A565AACBA4754 /* Currency.swift */; };
+		ABB24E1C1A4F5048BF3E55D6 /* Transaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13242B470C15597BD89B37E /* Transaction.swift */; };
+		85B8A06F401A50989B9C2CFE /* ControlIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89CEC30C0FF5A6DB0A0F2DE /* ControlIntents.swift */; };
+		EAE2B2CCC164526793F48C26 /* AppGroupBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7EB7364016524285813CF2 /* AppGroupBridge.swift */; };
+		9B8F4FCF89505D51BECC42E0 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00640ACF58516B947C88D1 /* ShareViewController.swift */; };
+		BA820E8555515B5E8EAEC158 /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66B1D8A125E5827B961C278 /* Category.swift */; };
+		D4967A20E5C656B4AE37581F /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 813AEC0D739A565AACBA4754 /* Currency.swift */; };
+		E0C9745F0A165BA2B48252BC /* Transaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = D13242B470C15597BD89B37E /* Transaction.swift */; };
+		19EF8A3C0AB159A8924B88D3 /* AppGroupBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C7EB7364016524285813CF2 /* AppGroupBridge.swift */; };
+		6A0AAB772BB45EFD97D9F915 /* ReceiptScannerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B536135FEE8D5912A15CBF8D /* ReceiptScannerService.swift */; };
+		1AADEF6FBBDD53A9BCEB2878 /* FinFlowControlsExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = FD6F7BBF92B3575AAB7DA2F0 /* FinFlowControlsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		179E2443D2095F15A48E5DD9 /* FinFlowShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = F017CB3DF7555F3DA04A508A /* FinFlowShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9BA30A9887A254AF99F4882E /* Secrets.plist in Resources */ = {isa = PBXBuildFile; fileRef = 340CC2649ED65FC2A36E108F /* Secrets.plist */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C116EBE217BA599491B8A8AC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 311CA160FD9358819A7E5750 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 98286CC206C454CEAE1E80AE;
+			remoteInfo = FinFlowControlsExtension;
+		};
+		3F7E5BE9D8AE5C91A9F3B787 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 311CA160FD9358819A7E5750 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FA0B6BC3BC7559D8B261FE70;
+			remoteInfo = FinFlowShareExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		12B8178F4A6754FAAC156610 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1AADEF6FBBDD53A9BCEB2878 /* FinFlowControlsExtension.appex in Embed App Extensions */,
+				179E2443D2095F15A48E5DD9 /* FinFlowShareExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F85A710E5E0C5B4FA0D64A05 /* FinFlowAI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FinFlowAI.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FD6F7BBF92B3575AAB7DA2F0 /* FinFlowControlsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinFlowControlsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F017CB3DF7555F3DA04A508A /* FinFlowShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FinFlowShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D9E1C6CF9AE5C54B7ABABAC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
+		146EC1A9F7515FABB403F7A6 /* FinFlowAIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FinFlowAIApp.swift"; sourceTree = "<group>"; };
+		2A00640ACF58516B947C88D1 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareExtension/ShareViewController.swift"; sourceTree = "<group>"; };
+		46FD152180ED5363B8C26248 /* FinanceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewModels/FinanceStore.swift"; sourceTree = "<group>"; };
+		B41492AB169E5131B82B0662 /* FinFlowControlsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ControlsExtension/FinFlowControlsBundle.swift"; sourceTree = "<group>"; };
+		875AB82DC0F15A0B938F9A30 /* AccountProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/AccountProfile.swift"; sourceTree = "<group>"; };
+		03DC1C2A0A1F5B17A575B5A8 /* Budget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Budget.swift"; sourceTree = "<group>"; };
+		A66B1D8A125E5827B961C278 /* Category.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Category.swift"; sourceTree = "<group>"; };
+		813AEC0D739A565AACBA4754 /* Currency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Currency.swift"; sourceTree = "<group>"; };
+		C96CDF2C973F588595F717B0 /* PendingInvoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/PendingInvoice.swift"; sourceTree = "<group>"; };
+		D13242B470C15597BD89B37E /* Transaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Transaction.swift"; sourceTree = "<group>"; };
+		C4ED52CA8BF159778A48DFA1 /* CameraWithGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/CameraWithGalleryView.swift"; sourceTree = "<group>"; };
+		588DA2DACA125820A0CD73B4 /* CurrencyBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/CurrencyBadge.swift"; sourceTree = "<group>"; };
+		506B3FE8F5775B2B938348E2 /* ImagePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/ImagePickerView.swift"; sourceTree = "<group>"; };
+		BA9A0B49F0C25689BA0AAD1B /* StatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/StatCard.swift"; sourceTree = "<group>"; };
+		6FD52265E1C253628F1EBEC8 /* TransactionRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/TransactionRowView.swift"; sourceTree = "<group>"; };
+		054389732F955103AD540DBD /* FinFlowShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Intents/FinFlowShortcuts.swift"; sourceTree = "<group>"; };
+		C89CEC30C0FF5A6DB0A0F2DE /* ControlIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SharedIntents/ControlIntents.swift"; sourceTree = "<group>"; };
+		B8E811CD71775D4FA904F5CB /* AddTransactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/AddTransactionView.swift"; sourceTree = "<group>"; };
+		14E3A09043CA5D679E9EBC2B /* AnalyticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/AnalyticsView.swift"; sourceTree = "<group>"; };
+		F63DE36EFAA55530AB6F2C5A /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/AuthView.swift"; sourceTree = "<group>"; };
+		431930174C545073A7D0DF4E /* BudgetsAndPendingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/BudgetsAndPendingView.swift"; sourceTree = "<group>"; };
+		12092050F00356BC9D326226 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/DashboardView.swift"; sourceTree = "<group>"; };
+		43CE6B28D42A51CFA740A1FD /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/OnboardingView.swift"; sourceTree = "<group>"; };
+		65E98539E63253749D3C2E62 /* QuickConfirmTransactionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/QuickConfirmTransactionSheet.swift"; sourceTree = "<group>"; };
+		45879108392954308210673B /* QuickExpressRegisterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/QuickExpressRegisterView.swift"; sourceTree = "<group>"; };
+		A4632EDD39BF54F2983E2D3E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/SettingsView.swift"; sourceTree = "<group>"; };
+		3FD6B267B4ED5822AEEAFABC /* TransactionListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/TransactionListView.swift"; sourceTree = "<group>"; };
+		7C7EB7364016524285813CF2 /* AppGroupBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/AppGroupBridge.swift"; sourceTree = "<group>"; };
+		33081D03DEE25467B0635CA3 /* CurrencyConverterService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/CurrencyConverterService.swift"; sourceTree = "<group>"; };
+		956F2B19C5EA54ECBB1308B2 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/KeychainService.swift"; sourceTree = "<group>"; };
+		2053FDDCB3EC5910907C6BD0 /* PDFReportGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/PDFReportGenerator.swift"; sourceTree = "<group>"; };
+		9E6C4D0F500D51959EE32E79 /* PersistenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/PersistenceService.swift"; sourceTree = "<group>"; };
+		B536135FEE8D5912A15CBF8D /* ReceiptScannerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/ReceiptScannerService.swift"; sourceTree = "<group>"; };
+		202291BC81E15AF5AEA8CFC4 /* ScreenshotAutoDetectorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/ScreenshotAutoDetectorService.swift"; sourceTree = "<group>"; };
+		36060A329D1F56EFBC6002DF /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/SupabaseConfig.swift"; sourceTree = "<group>"; };
+		05036311003E5D29B5136407 /* SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/SupabaseService.swift"; sourceTree = "<group>"; };
+		340CC2649ED65FC2A36E108F /* Secrets.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Secrets.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		ED6470A70AC458F09596EB9C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F59FB4C2A57650AEA1434338 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		54AF8AFA11E656359121B8C1 = {
+			isa = PBXGroup;
+			children = (
+				C73736FD88185D54A35FC684 /* FinFlowAI */,
+				DA4619DC89EF589FB803FAFD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C73736FD88185D54A35FC684 /* FinFlowAI */ = {
+			isa = PBXGroup;
+			children = (
+				6D9E1C6CF9AE5C54B7ABABAC /* ContentView.swift */,
+				146EC1A9F7515FABB403F7A6 /* FinFlowAIApp.swift */,
+				2A00640ACF58516B947C88D1 /* ShareViewController.swift */,
+				46FD152180ED5363B8C26248 /* FinanceStore.swift */,
+				B41492AB169E5131B82B0662 /* FinFlowControlsBundle.swift */,
+				875AB82DC0F15A0B938F9A30 /* AccountProfile.swift */,
+				03DC1C2A0A1F5B17A575B5A8 /* Budget.swift */,
+				A66B1D8A125E5827B961C278 /* Category.swift */,
+				813AEC0D739A565AACBA4754 /* Currency.swift */,
+				C96CDF2C973F588595F717B0 /* PendingInvoice.swift */,
+				D13242B470C15597BD89B37E /* Transaction.swift */,
+				C4ED52CA8BF159778A48DFA1 /* CameraWithGalleryView.swift */,
+				588DA2DACA125820A0CD73B4 /* CurrencyBadge.swift */,
+				506B3FE8F5775B2B938348E2 /* ImagePickerView.swift */,
+				BA9A0B49F0C25689BA0AAD1B /* StatCard.swift */,
+				6FD52265E1C253628F1EBEC8 /* TransactionRowView.swift */,
+				054389732F955103AD540DBD /* FinFlowShortcuts.swift */,
+				C89CEC30C0FF5A6DB0A0F2DE /* ControlIntents.swift */,
+				B8E811CD71775D4FA904F5CB /* AddTransactionView.swift */,
+				14E3A09043CA5D679E9EBC2B /* AnalyticsView.swift */,
+				F63DE36EFAA55530AB6F2C5A /* AuthView.swift */,
+				431930174C545073A7D0DF4E /* BudgetsAndPendingView.swift */,
+				12092050F00356BC9D326226 /* DashboardView.swift */,
+				43CE6B28D42A51CFA740A1FD /* OnboardingView.swift */,
+				65E98539E63253749D3C2E62 /* QuickConfirmTransactionSheet.swift */,
+				45879108392954308210673B /* QuickExpressRegisterView.swift */,
+				A4632EDD39BF54F2983E2D3E /* SettingsView.swift */,
+				3FD6B267B4ED5822AEEAFABC /* TransactionListView.swift */,
+				7C7EB7364016524285813CF2 /* AppGroupBridge.swift */,
+				33081D03DEE25467B0635CA3 /* CurrencyConverterService.swift */,
+				956F2B19C5EA54ECBB1308B2 /* KeychainService.swift */,
+				2053FDDCB3EC5910907C6BD0 /* PDFReportGenerator.swift */,
+				9E6C4D0F500D51959EE32E79 /* PersistenceService.swift */,
+				B536135FEE8D5912A15CBF8D /* ReceiptScannerService.swift */,
+				202291BC81E15AF5AEA8CFC4 /* ScreenshotAutoDetectorService.swift */,
+				36060A329D1F56EFBC6002DF /* SupabaseConfig.swift */,
+				05036311003E5D29B5136407 /* SupabaseService.swift */,
+				340CC2649ED65FC2A36E108F /* Secrets.plist */,
+			);
+			path = FinFlowAI;
+			sourceTree = "<group>";
+		};
+		DA4619DC89EF589FB803FAFD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F85A710E5E0C5B4FA0D64A05 /* FinFlowAI.app */,
+				FD6F7BBF92B3575AAB7DA2F0 /* FinFlowControlsExtension.appex */,
+				F017CB3DF7555F3DA04A508A /* FinFlowShareExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		21391EFC1D3F516FAD5ABCA6 /* FinFlowAI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6BA4FD0BB7695C1CB02CE92F /* Build configuration list for PBXNativeTarget "FinFlowAI" */;
+			buildPhases = (
+				6B86B78E820F55A78D1D89B9 /* Sources */,
+				8CFACD3F95AA5AEF9013134E /* Resources */,
+				12B8178F4A6754FAAC156610 /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DB026DDCF8D15779A9441724 /* PBXTargetDependency */,
+				E8DFC3530F4052319E958ECD /* PBXTargetDependency */,
+			);
+			name = FinFlowAI;
+			productName = FinFlowAI;
+			productReference = F85A710E5E0C5B4FA0D64A05 /* FinFlowAI.app */;
+			productType = "com.apple.product-type.application";
+		};
+		98286CC206C454CEAE1E80AE /* FinFlowControlsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4882BDE837445551A3D564EB /* Build configuration list for PBXNativeTarget "FinFlowControlsExtension" */;
+			buildPhases = (
+				F213C66333365391AF344A73 /* Sources */,
+				ED6470A70AC458F09596EB9C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FinFlowControlsExtension;
+			productName = FinFlowControlsExtension;
+			productReference = FD6F7BBF92B3575AAB7DA2F0 /* FinFlowControlsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FA0B6BC3BC7559D8B261FE70 /* FinFlowShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F9E9E727CE6E5A3DBD1AA6BB /* Build configuration list for PBXNativeTarget "FinFlowShareExtension" */;
+			buildPhases = (
+				A28CE0DCA77F5B3DB9764A5A /* Sources */,
+				F59FB4C2A57650AEA1434338 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FinFlowShareExtension;
+			productName = FinFlowShareExtension;
+			productReference = F017CB3DF7555F3DA04A508A /* FinFlowShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		311CA160FD9358819A7E5750 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					21391EFC1D3F516FAD5ABCA6 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					98286CC206C454CEAE1E80AE = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					FA0B6BC3BC7559D8B261FE70 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = F73BCEE629EF54158CF4741F /* Build configuration list for PBXProject "FinFlowAI" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 54AF8AFA11E656359121B8C1;
+			productRefGroup = DA4619DC89EF589FB803FAFD /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				21391EFC1D3F516FAD5ABCA6 /* FinFlowAI */,
+				98286CC206C454CEAE1E80AE /* FinFlowControlsExtension */,
+				FA0B6BC3BC7559D8B261FE70 /* FinFlowShareExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8CFACD3F95AA5AEF9013134E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9BA30A9887A254AF99F4882E /* Secrets.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6B86B78E820F55A78D1D89B9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C17A471C94E75859ADAAFE06 /* ContentView.swift in Sources */,
+				A45C3C248D1D5EE2BFC528D3 /* FinFlowAIApp.swift in Sources */,
+				F4D4CD7183915EE890B77DA9 /* FinanceStore.swift in Sources */,
+				81F4D99D6E915D38AF19D4D4 /* AccountProfile.swift in Sources */,
+				39BCEA47180350FE8A392E71 /* Budget.swift in Sources */,
+				08AD55176E2B5201B9341293 /* Category.swift in Sources */,
+				3C902E304A1F52F191C41DFD /* Currency.swift in Sources */,
+				A781600E650C5A1C97BEC5E1 /* PendingInvoice.swift in Sources */,
+				C596AB0DCEF65BB1AEC443D7 /* Transaction.swift in Sources */,
+				CD8015CCB65C5933A20E9F97 /* CameraWithGalleryView.swift in Sources */,
+				8E2C4DFC0D2D58F48E5907F3 /* CurrencyBadge.swift in Sources */,
+				D2D53E4FA4175609AAA7E77E /* ImagePickerView.swift in Sources */,
+				1A89F10ACE73504AA47AA84D /* StatCard.swift in Sources */,
+				EA69A6A6FCF85BB59D1CA7D3 /* TransactionRowView.swift in Sources */,
+				3AD321FF3AAA5DF79414500D /* FinFlowShortcuts.swift in Sources */,
+				2E3CA579E3BB50599F11A299 /* ControlIntents.swift in Sources */,
+				1A9F3B78952856D8A0A3EBD7 /* AddTransactionView.swift in Sources */,
+				C6371DB4DC9B564A935F8A6E /* AnalyticsView.swift in Sources */,
+				042B27703E0F5BE8A32D8E21 /* AuthView.swift in Sources */,
+				F8241D0FDEC55228B1C5B70B /* BudgetsAndPendingView.swift in Sources */,
+				F5CD4E2BF69C5DBB888EDB86 /* DashboardView.swift in Sources */,
+				33B3C77815F152568F2ABDAC /* OnboardingView.swift in Sources */,
+				3DD9D30A84B0537681487549 /* QuickConfirmTransactionSheet.swift in Sources */,
+				9875D8F2531251198186BE9C /* QuickExpressRegisterView.swift in Sources */,
+				6D4F68D38AC8546F94D4008F /* SettingsView.swift in Sources */,
+				4D340D3780B056F78DF59019 /* TransactionListView.swift in Sources */,
+				BFDCB6E7B3EC5CEA91005E7A /* AppGroupBridge.swift in Sources */,
+				EC457732AD9F5FD6B599DEA1 /* CurrencyConverterService.swift in Sources */,
+				986DDFC6215D522A9BDB4E40 /* KeychainService.swift in Sources */,
+				688BF22E09195B4E836EEAB5 /* PDFReportGenerator.swift in Sources */,
+				F2893DF0A7DB5BDCB94186E8 /* PersistenceService.swift in Sources */,
+				F75E0FD6B9D558C0A43DF072 /* ReceiptScannerService.swift in Sources */,
+				B77A57F7F4D45B5F90987D9F /* ScreenshotAutoDetectorService.swift in Sources */,
+				FA42927F2EB25834B3EDC9F5 /* SupabaseConfig.swift in Sources */,
+				9AF255DBE8CE55D5B0F73CB0 /* SupabaseService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F213C66333365391AF344A73 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF4B5FC59FC8517A9F4ED7DA /* FinFlowControlsBundle.swift in Sources */,
+				E54BF4518301598C89A90ADE /* Category.swift in Sources */,
+				C2D5A95ABF3B516EADCED66E /* Currency.swift in Sources */,
+				ABB24E1C1A4F5048BF3E55D6 /* Transaction.swift in Sources */,
+				85B8A06F401A50989B9C2CFE /* ControlIntents.swift in Sources */,
+				EAE2B2CCC164526793F48C26 /* AppGroupBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A28CE0DCA77F5B3DB9764A5A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B8F4FCF89505D51BECC42E0 /* ShareViewController.swift in Sources */,
+				BA820E8555515B5E8EAEC158 /* Category.swift in Sources */,
+				D4967A20E5C656B4AE37581F /* Currency.swift in Sources */,
+				E0C9745F0A165BA2B48252BC /* Transaction.swift in Sources */,
+				19EF8A3C0AB159A8924B88D3 /* AppGroupBridge.swift in Sources */,
+				6A0AAB772BB45EFD97D9F915 /* ReceiptScannerService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		DB026DDCF8D15779A9441724 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 98286CC206C454CEAE1E80AE /* FinFlowControlsExtension */;
+			targetProxy = C116EBE217BA599491B8A8AC /* PBXContainerItemProxy */;
+		};
+		E8DFC3530F4052319E958ECD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FA0B6BC3BC7559D8B261FE70 /* FinFlowShareExtension */;
+			targetProxy = 3F7E5BE9D8AE5C91A9F3B787 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5005F12FE81E50D5A8A3673A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_PROTOTYPES = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FF9F43416A2D5AF9BD146406 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_PROTOTYPES = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		761DFBCAB1B753EFBD8989BE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FinFlowAI/FinFlowAI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FinFlowAI/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "FinFlow AI utiliza la camara para escanear comprobantes y facturas mediante OCR.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "FinFlow AI accede a tus capturas y fotos recientes para detectar comprobantes automaticamente y registrar movimientos en 1 toque.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finflow.FinFlowAI;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7714D12DF6715D57BA1DBCFC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = FinFlowAI/FinFlowAI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FinFlowAI/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "FinFlow AI utiliza la camara para escanear comprobantes y facturas mediante OCR.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "FinFlow AI accede a tus capturas y fotos recientes para detectar comprobantes automaticamente y registrar movimientos en 1 toque.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finflow.FinFlowAI;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E208B1CC517B5B3B871047DF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FinFlowAI/ControlsExtension/FinFlowControlsExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinFlowAI/ControlsExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finflow.FinFlowAI.ControlsExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2B2A582B08D85F8BB0CC63DC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FinFlowAI/ControlsExtension/FinFlowControlsExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinFlowAI/ControlsExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finflow.FinFlowAI.ControlsExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3997A8D525955D4B8B8208FB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FinFlowAI/ShareExtension/FinFlowShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinFlowAI/ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finflow.FinFlowAI.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F90113175C465C0C8090F02F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FinFlowAI/ShareExtension/FinFlowShareExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FinFlowAI/ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finflow.FinFlowAI.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_UPTO_DATE_CHECK = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F73BCEE629EF54158CF4741F /* Build configuration list for PBXProject "FinFlowAI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5005F12FE81E50D5A8A3673A /* Debug */,
+				FF9F43416A2D5AF9BD146406 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6BA4FD0BB7695C1CB02CE92F /* Build configuration list for PBXNativeTarget "FinFlowAI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				761DFBCAB1B753EFBD8989BE /* Debug */,
+				7714D12DF6715D57BA1DBCFC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4882BDE837445551A3D564EB /* Build configuration list for PBXNativeTarget "FinFlowControlsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E208B1CC517B5B3B871047DF /* Debug */,
+				2B2A582B08D85F8BB0CC63DC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F9E9E727CE6E5A3DBD1AA6BB /* Build configuration list for PBXNativeTarget "FinFlowShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3997A8D525955D4B8B8208FB /* Debug */,
+				F90113175C465C0C8090F02F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 311CA160FD9358819A7E5750 /* Project object */;
+}
