@@ -42,9 +42,13 @@
 ```text
 FinFlowAI/
 ├── FinFlowAIApp.swift               # Punto de entrada de la aplicación iOS (@main)
-├── ContentView.swift                # Enrutamiento Onboarding / TabView, Deep Links y Auto-Detección
+├── ContentView.swift                # Enrutamiento Auth / Onboarding / TabView, Deep Links y Auto-Detección
 ├── Info.plist                       # Esquema URL personalizado (finflowai://)
+├── PrivacyInfo.xcprivacy            # Privacy Manifest oficial para App Store (UserDefaults & FileTimestamp)
+├── Assets.xcassets/                 # Catálogo de recursos e ícono oficial AppIcon (1024x1024)
 ├── FinFlowAI.entitlements           # App Group compartido (group.com.finflow.FinFlowAI)
+├── Secrets.example.plist            # Plantilla de variables Supabase (Secrets.plist está en .gitignore)
+├── supabase_schema.sql              # Esquema PostgreSQL idempotente, RLS, RPCs y eliminación total de cuenta
 │
 ├── Models/                          # Modelos de Datos (Codable)
 │   ├── AccountProfile.swift         # Perfil Individual/Empresa, Enfoque (Freelancer/Sueldo Fijo), Presets y Auto-Captura
@@ -54,27 +58,33 @@ FinFlowAI/
 │   ├── Budget.swift                 # Modelo CategoryBudget para límites mensuales
 │   └── PendingInvoice.swift         # Modelo PendingInvoice para cuentas por cobrar/pagar
 │
-├── Services/                        # Capa de Lógica y Servicios
-│   ├── PersistenceService.swift     # Guardado permanente en disco (Documents/finflow_database.json)
+├── Services/                        # Capa de Lógica, Red, OCR y Persistencia
+│   ├── PersistenceService.swift     # Guardado permanente y borrado en disco (Documents/finflow_database_<uid>.json)
+│   ├── KeychainService.swift          # Almacenamiento cifrado de JWT, Refresh Token y estado 2FA en iOS Keychain
+│   ├── SupabaseConfig.swift           # Carga segura de SUPABASE_URL y SUPABASE_ANON_KEY desde Secrets.plist / env
+│   ├── SupabaseService.swift          # Cliente REST Supabase (Auth, 2FA Email OTP, RLS, Empresa, Presupuestos y Cuentas)
 │   ├── AppGroupBridge.swift         # Puente App Group para Widget, Centro de Control y Share Extension
 │   ├── CurrencyConverterService.swift # Motor de cambio: SUNAT vs Mercado, Compra/Venta y API en vivo
 │   ├── ReceiptScannerService.swift  # Motor OCR (Apple Vision + PDFKit) con detección de fecha exacta y Nro. Op
 │   ├── ScreenshotAutoDetectorService.swift # Auto-detección de capturas recientes en ventana de N minutos
 │   └── PDFReportGenerator.swift     # Generador de reportes en PDF formal vía UIGraphicsPDFRenderer
 │
-├── ViewModels/                      # Capa de Estado (MVVM)
-│   └── FinanceStore.swift           # @ObservableObject central, perfiles, anti-duplicados y persistencia
+├── ViewModels/                      # Capa de Estado (MVVM puro)
+│   ├── AuthViewModel.swift          # Estado y validación de inicio de sesión, registro y 2FA por correo
+│   └── FinanceStore.swift           # ObservableObject central y fachada hacia servicios, anti-duplicados y sync nube
 │
-├── Views/                           # Vistas de la Aplicación
+├── Views/                           # Vistas de la Aplicación (sin llamadas directas a servicios)
+│   ├── AuthView.swift               # Login, registro (mínimo 8 caracteres) y verificación 2FA Email OTP
 │   ├── OnboardingView.swift         # Asistente de cuenta (Persona Individual vs Empresa, Freelancer vs Sueldo Fijo)
 │   ├── DashboardView.swift          # Balance consolidado, accesos Express/PDF/Captura y tarjeta de perfil
 │   ├── QuickExpressRegisterView.swift # Registro en 1 toque, atajos frecuentes y Modo Ráfaga
 │   ├── QuickConfirmTransactionSheet.swift # Confirmación rápida con contador y aviso anti-duplicados
 │   ├── AddTransactionView.swift     # Formulario completo con cámara, importador PDF y fecha/hora exacta
 │   ├── TransactionListView.swift    # Historial completo con buscador por moneda, cliente o Nro. Operación
-│   ├── BudgetsAndPendingView.swift  # Presupuestos con barras de progreso + Cuentas por Pagar/Cobrar
+│   ├── BudgetsAndPendingView.swift  # Presupuestos con barras de progreso + Cuentas por Pagar/Cobrar en la nube
 │   ├── AnalyticsView.swift          # Diagnóstico por perfil, proyección 30/60/90 días y simulador cambiario
-│   └── SettingsView.swift           # Perfil individual, configuración Auto-Captura 2 min y tasas
+│   ├── CompanyTeamView.swift        # Gestión de equipo de empresa, invitaciones, código y roles
+│   └── SettingsView.swift           # Perfil individual/empresa, Auto-Captura 2 min, 2FA, tasas y borrado de cuenta
 │
 ├── SharedIntents/                   # App Intents compartidos entre App y Widget/Control Center
 │   └── ControlIntents.swift         # OpenExpressRegisterIntent y OpenReceiptScannerIntent
@@ -88,7 +98,7 @@ FinFlowAI/
 │   └── FinFlowControlsExtension.entitlements
 │
 ├── ShareExtension/                  # Extensión Compartir iOS (Imágenes y PDFs desde bancos/Archivos)
-│   ├── ShareViewController.swift    # Análisis OCR/PDF instantáneo y confirmación en 1 toque
+│   ├── ShareViewController.swift    # Análisis OCR/PDF instantáneo, avisos de error y confirmación en 1 toque
 │   ├── Info.plist
 │   └── FinFlowShareExtension.entitlements
 │
@@ -96,6 +106,7 @@ FinFlowAI/
     ├── CurrencyBadge.swift          # Insignia horizontal protegida contra deformación (ej. 🇺🇸 USD • TC 3.75)
     ├── StatCard.swift               # Tarjeta con gradiente para ingresos y gastos totales
     ├── TransactionRowView.swift     # Fila de historial con fecha/hora exacta, Nro. Op y conversión
+    ├── CameraWithGalleryView.swift  # Cámara con miniatura directa a la galería de fotos (PhotosPicker)
     └── ImagePickerView.swift        # Puente SwiftUI a UIImagePickerController (Cámara y Galería)
 ```
 
@@ -179,6 +190,23 @@ xcodebuild -project /Users/mathi/.gemini/antigravity/scratch/FinFlowAI/FinFlowAI
 ---
 
 ## 10. 📜 Historial de Cambios (Changelog)
+
+### [v2.7.0] — MVVM Estricto, Sync Completo de Presupuestos/Cuentas, Eliminación Total y Preparación App Store
+* **Arquitectura MVVM pura (`AuthViewModel.swift`, `FinanceStore.swift`, `AuthView.swift`, `ContentView.swift`, `DashboardView.swift`, `SettingsView.swift`, `AddTransactionView.swift`, `QuickConfirmTransactionSheet.swift`, `QuickExpressRegisterView.swift`, `BudgetsAndPendingView.swift`, `OnboardingView.swift`, `CompanyTeamView.swift`):** Creado `AuthViewModel` y ampliado `FinanceStore` como fachada única de estado y acciones hacia los servicios, eliminando observaciones y llamadas directas a singletons (`*.shared`) desde todas las vistas.
+* **Sincronización en la nube de Presupuestos y Cuentas Pendientes (`supabase_schema.sql`, `SupabaseService.swift`, `FinanceStore.swift`, `BudgetsAndPendingView.swift`):** Añadidas tablas `budgets` y `pending_invoices` con políticas RLS (individual y empresa por roles), operaciones `fetch`/`upsert`/`delete` en Supabase, borrado por deslizamiento y recarga con `.refreshable`.
+* **Eliminación completa de cuenta y datos (`supabase_schema.sql`, `SupabaseService.swift`, `PersistenceService.swift`):** Añadida RPC `delete_own_account()` (`SECURITY DEFINER`) que elimina `transactions`, `budgets`, `pending_invoices`, `company_members`, `companies` propios, `profiles` y el usuario en `auth.users` (con respaldo REST), además de limpiar credenciales en Keychain y eliminar el archivo JSON local (`deleteLocalData`).
+* **Corrección de errores en OCR, Share Extension, Auth y UI (`ReceiptScannerService.swift`, `ShareViewController.swift`, `AuthViewModel.swift`, `AuthView.swift`, `CompanyTeamView.swift`, `DashboardView.swift`, `AddTransactionView.swift`):** Propagado `errorMessage` en fallos de `VNImageRequestHandler` y PDFs inválidos; aviso visual en `ShareExtension` cuando falla el OCR; validación de contraseña alineada a mínimo 8 caracteres en registro; alertas de error visibles en `CompanyTeamView` (`changeRole`, `removeMember`) y manejo explícito de `.failure` en `.fileImporter`.
+* **Recursos App Store y compilación portátil (`Assets.xcassets`, `PrivacyInfo.xcprivacy`, `generate_xcodeproj.py`, `SettingsView.swift`):** Añadido catálogo `Assets.xcassets` con `AppIcon` (1024×1024), `PrivacyInfo.xcprivacy` (declaración de `UserDefaults` y `FileTimestamp`), actualizada `MARKETING_VERSION` a `2.7.0` (`CURRENT_PROJECT_VERSION = 3`) y reemplazada la referencia rígida a `Secrets.plist` por una fase de script condicional (`Copy Optional Secrets.plist`) para compilar limpiamente tras clonar desde GitHub.
+
+### [v2.6.1] — 2FA por Correo, Pulido de Ajustes y Confirmación de Tasas en Vivo
+* **2FA por Correo (Email OTP) (`SupabaseService.swift`, `AuthView.swift`, `SettingsView.swift`):** Reemplazado el flujo TOTP manual por **Verificación en 2 Pasos por Correo** usando Supabase `/auth/v1/otp` y `/auth/v1/verify` + `user_metadata.email_2fa_enabled`. Incluye reenvío de código y cancelación limpia.
+* **Ajustes limpios y ordenados (`SettingsView.swift`, `CompanyTeamView.swift`):** Movidos **Cerrar Sesión** y **Eliminar mis datos** al final de Ajustes con alerta de confirmación irreversible, ocultadas secciones técnicas internas (*Almacenamiento Local*, *Sincronización*) y la opción temporal *Cambiar Tipo de Cuenta*. Eliminado el interruptor *Solo Capturas de Pantalla* (`ScreenshotAutoDetectorService.swift`, `AccountProfile.swift`) para detectar tanto capturas como fotos de boletas mientras Apple Vision filtra imágenes no financieras.
+* **Feedback de Tasas en Vivo e Invitaciones (`CurrencyConverterService.swift`, `FinanceStore.swift`, `CompanyTeamView.swift`, `supabase_schema.sql`, `SupabaseService.swift`):** Añadida confirmación visual con fecha y hora (`Actualizado: dd/MM/yyyy HH:mm:ss`) al consultar `open.er-api.com`, `ShareLink` para compartir el código de empresa, upsert inmediato del perfil al reclamar una invitación, y nueva RPC `invite_company_member` que valida que el correo invitado no tenga una cuenta previa ni pertenezca a otra empresa mostrando alerta en pantalla.
+
+### [v2.6.0] — Lógica Multiusuario de Empresa en la Nube (Roles y Sincronización Compartida)
+* **Base de datos y RLS de Empresa (`supabase_schema.sql`, `SupabaseService.swift`):** Añadidas tablas `companies` y `company_members`, columnas `company_id` y `created_by_email` en `transactions`, funciones RPC seguras `join_company_by_code` y `claim_pending_company_invitations`, y políticas RLS por rol (`Jefe / Administrador`, `Subjefe / Supervisor`, `Trabajador`).
+* **Gestión de Equipo e Invitaciones (`CompanyTeamView.swift`, `AccountProfile.swift`, `OnboardingView.swift`, `SettingsView.swift`):** Al crear una empresa el fundador obtiene rol Jefe y un código de invitación (`FF-...`), pudiendo invitar colaboradores por correo o compartir el código, cambiar roles o remover miembros. Quienes tienen invitación o código se unen desde el Onboarding.
+* **Permisos por Rol y Sincronización en Vivo (`FinanceStore.swift`, `ContentView.swift`, `DashboardView.swift`, `TransactionListView.swift`, `TransactionRowView.swift`):** Los Trabajadores tienen acceso operativo limitado (registro de boletas/movimientos y vista de actividad sin Analytics/Presupuestos globales ni borrado), mientras Jefe y Subjefe acceden a la gestión completa. Añadida sincronización automática cada 12s en modo Empresa y atribución del autor (`Por: correo`).
 
 ### [v2.5.0] — Preparación Integral para Rúbrica, Seguridad de Secretos y Estados UI Completos
 * **Seguridad de credenciales y Git (`.gitignore`, `Secrets.example.plist`, `Secrets.plist`, `SupabaseConfig.swift`, `generate_xcodeproj.py`):** Extraídas `SUPABASE_URL` y `SUPABASE_ANON_KEY` fuera del código fuente hacia `Secrets.plist` (ignorado en `.gitignore`), con plantilla `Secrets.example.plist` para el repositorio y carga automática en `Bundle.main`.
