@@ -39,6 +39,7 @@ private struct ShareImportRootView: View {
     
     @State private var isAnalyzing = true
     @State private var errorMessage: String? = nil
+    @State private var scanWarning: String? = nil
     @State private var type: TransactionType = .expense
     @State private var title: String = ""
     @State private var supplierOrClient: String = ""
@@ -80,6 +81,18 @@ private struct ShareImportRootView: View {
                     }
                 } else {
                     Form {
+                        if let warning = scanWarning {
+                            Section {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .foregroundColor(.orange)
+                                    Text(warning)
+                                        .font(.caption)
+                                        .foregroundColor(.orange)
+                                }
+                            }
+                        }
+                        
                         Section("Comprobante Detectado") {
                             Picker("Tipo", selection: $type) {
                                 ForEach(TransactionType.allCases) { t in
@@ -228,6 +241,7 @@ private struct ShareImportRootView: View {
         self.datePrecision = result.datePrecision
         self.operationCode = result.operationCode ?? ""
         self.fingerprint = result.fingerprint
+        self.scanWarning = result.errorMessage
         self.isAnalyzing = false
     }
     

@@ -2,8 +2,6 @@ import SwiftUI
 
 public struct ContentView: View {
     @StateObject private var store = FinanceStore()
-    @ObservedObject private var auth = SupabaseService.shared
-    @ObservedObject private var detector = ScreenshotAutoDetectorService.shared
     @Environment(\.scenePhase) private var scenePhase
     
     @State private var selectedTab: Int = 0
@@ -12,7 +10,7 @@ public struct ContentView: View {
     
     public var body: some View {
         Group {
-            if !auth.isAuthenticated {
+            if !store.isAuthenticated {
                 AuthView()
             } else if !store.profile.hasCompletedOnboarding {
                 OnboardingView()
@@ -21,8 +19,8 @@ public struct ContentView: View {
                 mainTabView
             }
         }
-        .onChange(of: auth.currentUserId) { newUserId in
-            store.switchUser(userId: newUserId, email: auth.currentEmail)
+        .onChange(of: store.authUserId) { newUserId in
+            store.switchUser(userId: newUserId, email: store.authUserEmail)
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {
@@ -33,8 +31,15 @@ public struct ContentView: View {
             handleIncomingURL(url)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
-            detector.recordInAppScreenshot()
+            store.recordInAppScreenshot()
         }
+    }
+    
+    private var canShowFullManagementTabs: Bool {
+        if store.profile.entityType == .business {
+            return store.profile.companyRole.canViewAnalyticsAndBudgets
+        }
+        return true
     }
     
     private var mainTabView: some View {
@@ -51,17 +56,19 @@ public struct ContentView: View {
                 }
                 .tag(1)
             
-            BudgetsAndPendingView()
-                .tabItem {
-                    Label("Presupuestos", systemImage: "tray.full.fill")
-                }
-                .tag(2)
-            
-            AnalyticsView()
-                .tabItem {
-                    Label("Analytics & IA", systemImage: "brain.head.profile")
-                }
-                .tag(3)
+            if canShowFullManagementTabs {
+                BudgetsAndPendingView()
+                    .tabItem {
+                        Label("Presupuestos", systemImage: "tray.full.fill")
+                    }
+                    .tag(2)
+                
+                AnalyticsView()
+                    .tabItem {
+                        Label("Analytics & IA", systemImage: "brain.head.profile")
+                    }
+                    .tag(3)
+            }
             
             SettingsView()
                 .tabItem {
@@ -79,9 +86,9 @@ public struct ContentView: View {
             QuickExpressRegisterView()
                 .environmentObject(store)
         }
-        .sheet(item: $detector.pendingDraft) { draft in
+        .sheet(item: $store.pendingDetectedDraft) { draft in
             QuickConfirmTransactionSheet(draft: draft) {
-                detector.clearPendingDraft()
+                store.clearPendingDraft()
             }
             .environmentObject(store)
         }
@@ -106,7 +113,7 @@ public struct ContentView: View {
         
         guard store.profile.hasCompletedOnboarding else { return }
         
-        if let pendingAction = AppGroupBridge.shared.consumePendingLaunchAction() {
+        if let pendingAction = store.consumePendingLaunchAction() {
             switch pendingAction {
             case .expressRegister:
                 showingExpressSheet = true
@@ -119,14 +126,7 @@ public struct ContentView: View {
             }
         }
         
-        detector.checkRecentScreenshots(
-            settings: store.profile.autoCapture,
-            processedAssetIDs: Set(store.processedAssetIDs),
-            existingAssetIDs: Set(store.transactions.compactMap { $0.sourceAssetID }),
-            onIgnoreAsset: { ignoredID in
-                store.markAssetProcessed(ignoredID)
-            }
-        )
+        store.checkRecentScreenshots(forceManualScan: false)
     }
     
     private func handleIncomingURL(_ url: URL) {

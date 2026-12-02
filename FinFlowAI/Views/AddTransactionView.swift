@@ -43,7 +43,7 @@ public struct AddTransactionView: View {
         if isManualRate, let customRate = Double(customRateString.replacingOccurrences(of: ",", with: ".")), customRate > 0 {
             return customRate
         }
-        return CurrencyConverterService.shared.getExchangeRate(
+        return store.exchangeRate(
             from: selectedCurrency,
             to: store.baseCurrency,
             source: exchangeSource,
@@ -306,8 +306,14 @@ public struct AddTransactionView: View {
                 allowedContentTypes: [.pdf, .image],
                 allowsMultipleSelection: false
             ) { result in
-                if case .success(let urls) = result, let url = urls.first {
-                    processImportedURL(url)
+                switch result {
+                case .success(let urls):
+                    if let url = urls.first {
+                        processImportedURL(url)
+                    }
+                case .failure(let error):
+                    scanFeedbackMessage = "No se pudo importar el archivo: \(error.localizedDescription)"
+                    isScanError = true
                 }
             }
             .alert("Posible Registro Duplicado", isPresented: Binding(
@@ -361,7 +367,7 @@ public struct AddTransactionView: View {
 
     private func processScannedImage(_ image: UIImage) {
         isScanningReceipt = true
-        ReceiptScannerService.shared.scanReceipt(image: image) { result in
+        store.scanReceiptImage(image) { result in
             isScanningReceipt = false
             applyScanResult(result, sourceNote: "Escaneado con cámara (Apple Vision OCR)")
         }
@@ -370,19 +376,23 @@ public struct AddTransactionView: View {
     private func processImportedURL(_ url: URL) {
         isScanningReceipt = true
         if url.pathExtension.lowercased() == "pdf" {
-            ReceiptScannerService.shared.scanPDF(url: url) { result in
+            store.scanReceiptPDF(url: url) { result in
                 isScanningReceipt = false
                 applyScanResult(result, sourceNote: "Importado desde PDF (\(url.lastPathComponent))")
             }
-        } else if let data = try? Data(contentsOf: url), let img = UIImage(data: data) {
-            ReceiptScannerService.shared.scanReceipt(image: img) { result in
-                isScanningReceipt = false
-                applyScanResult(result, sourceNote: "Importado desde imagen (\(url.lastPathComponent))")
-            }
         } else {
-            isScanningReceipt = false
-            scanFeedbackMessage = "No se pudo abrir el archivo seleccionado."
-            isScanError = true
+            let needsStop = url.startAccessingSecurityScopedResource()
+            defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
+            if let data = try? Data(contentsOf: url), let img = UIImage(data: data) {
+                store.scanReceiptImage(img) { result in
+                    isScanningReceipt = false
+                    applyScanResult(result, sourceNote: "Importado desde imagen (\(url.lastPathComponent))")
+                }
+            } else {
+                isScanningReceipt = false
+                scanFeedbackMessage = "No se pudo abrir el archivo seleccionado."
+                isScanError = true
+            }
         }
     }
     

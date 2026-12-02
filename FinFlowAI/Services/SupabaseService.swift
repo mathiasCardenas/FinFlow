@@ -9,15 +9,9 @@ public struct AuthSession: Codable {
     public let email: String
 }
 
-public struct MFAEnrollmentResult {
-    public let factorId: String
-    public let totpSecret: String
-    public let qrCodeURI: String
-}
-
 public enum AuthError: LocalizedError {
     case invalidCredentials
-    case mfaRequired(factorId: String)
+    case email2FARequired(email: String)
     case serverError(String)
     case notConfigured
     
@@ -25,8 +19,8 @@ public enum AuthError: LocalizedError {
         switch self {
         case .invalidCredentials:
             return "Correo o contraseña incorrectos."
-        case .mfaRequired:
-            return "Se requiere verificación en dos pasos (2FA)."
+        case .email2FARequired:
+            return "Se envió un código de verificación a tu correo."
         case .serverError(let msg):
             return msg
         case .notConfigured:
@@ -44,7 +38,8 @@ public final class SupabaseService: ObservableObject {
     @Published public var isAuthenticated: Bool = false
     @Published public var currentUserId: String? = nil
     @Published public var currentEmail: String? = nil
-    @Published public var pendingMFAFactorId: String? = nil
+    @Published public var pendingEmail2FA: String? = nil
+    @Published public var isEmail2FAEnabled: Bool = false
     @Published public var isSyncing: Bool = false
     @Published public var lastSyncDate: Date? = nil
     @Published public var lastSyncError: String? = nil
@@ -60,6 +55,7 @@ public final class SupabaseService: ObservableObject {
            let email = KeychainService.shared.read(forKey: "user_email") {
             self.currentUserId = uid
             self.currentEmail = email
+            self.isEmail2FAEnabled = KeychainService.shared.read(forKey: "email_2fa_\(uid)") == "1"
             self.isAuthenticated = true
         }
     }
@@ -120,83 +116,97 @@ public final class SupabaseService: ObservableObject {
             throw AuthError.invalidCredentials
         }
         
-        await MainActor.run { self.persistSession(session) }
-        
-        // Verificar si el usuario tiene factor 2FA (TOTP) verificado
-        if let factorId = try? await fetchVerifiedTOTPFactorId() {
+        let twoFAEnabled = parseEmail2FAEnabled(from: data)
+        if twoFAEnabled {
+            try await sendEmailOTP(email: cleanEmail)
+            KeychainService.shared.save("1", forKey: "email_2fa_\(session.userId)")
             await MainActor.run {
-                self.pendingMFAFactorId = factorId
+                self.isEmail2FAEnabled = true
+                self.pendingEmail2FA = cleanEmail
                 self.isAuthenticated = false
             }
-            throw AuthError.mfaRequired(factorId: factorId)
+            throw AuthError.email2FARequired(email: cleanEmail)
+        }
+        
+        KeychainService.shared.save("0", forKey: "email_2fa_\(session.userId)")
+        await MainActor.run {
+            self.isEmail2FAEnabled = false
+            self.pendingEmail2FA = nil
+            self.persistSession(session)
         }
     }
     
-    public func verifyMFA(factorId: String, code: String) async throws {
+    public func sendEmailOTP(email: String) async throws {
+        guard SupabaseConfig.isConfigured else { return }
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let body: [String: Any] = [
+            "email": cleanEmail,
+            "create_user": false
+        ]
+        let (data, resp) = try await request(path: "/auth/v1/otp", method: "POST", body: body, useJWT: false)
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    public func verifyEmailOTP(email: String, code: String) async throws {
         guard SupabaseConfig.isConfigured else {
             await MainActor.run {
-                self.pendingMFAFactorId = nil
+                self.pendingEmail2FA = nil
                 self.isAuthenticated = true
             }
             return
         }
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let cleanCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body: [String: Any] = [
+            "email": cleanEmail,
+            "token": cleanCode,
+            "type": "email"
+        ]
+        let (data, resp) = try await request(path: "/auth/v1/verify", method: "POST", body: body, useJWT: false)
+        try validateHTTP(data: data, response: resp)
         
-        let (chalData, chalResp) = try await request(
-            path: "/auth/v1/factors/\(factorId)/challenge",
-            method: "POST",
-            body: [:],
-            useJWT: true
-        )
-        try validateHTTP(data: chalData, response: chalResp)
-        guard let chalJson = try? JSONSerialization.jsonObject(with: chalData) as? [String: Any],
-              let challengeId = chalJson["id"] as? String else {
-            throw AuthError.serverError("No se pudo iniciar el reto 2FA.")
+        guard let session = parseSession(from: data, fallbackEmail: cleanEmail) else {
+            throw AuthError.serverError("El código no pudo verificarse. Inténtalo de nuevo.")
         }
-        
-        let verifyBody: [String: Any] = ["challenge_id": challengeId, "code": code]
-        let (verData, verResp) = try await request(
-            path: "/auth/v1/factors/\(factorId)/verify",
-            method: "POST",
-            body: verifyBody,
-            useJWT: true
-        )
-        try validateHTTP(data: verData, response: verResp)
-        
-        if let session = parseSession(from: verData, fallbackEmail: currentEmail ?? "") {
-            await MainActor.run {
-                self.pendingMFAFactorId = nil
-                self.persistSession(session)
-            }
-        } else {
-            await MainActor.run {
-                self.pendingMFAFactorId = nil
-                self.isAuthenticated = true
-            }
+        KeychainService.shared.save("1", forKey: "email_2fa_\(session.userId)")
+        await MainActor.run {
+            self.isEmail2FAEnabled = true
+            self.pendingEmail2FA = nil
+            self.persistSession(session)
         }
     }
     
-    public func enrollTOTP() async throws -> MFAEnrollmentResult {
-        guard SupabaseConfig.isConfigured else {
-            let secret = "FINFLOW2FASECRET"
-            return MFAEnrollmentResult(
-                factorId: "local_totp",
-                totpSecret: secret,
-                qrCodeURI: "otpauth://totp/FinFlowAI:\(currentEmail ?? "user")?secret=\(secret)&issuer=FinFlowAI"
-            )
+    public func setEmail2FAEnabled(_ enabled: Bool) async throws {
+        guard let uid = currentUserId, !uid.isEmpty else { return }
+        if SupabaseConfig.isConfigured && !uid.hasPrefix("local_") {
+            let body: [String: Any] = [
+                "data": ["email_2fa_enabled": enabled]
+            ]
+            let (data, resp) = try await authorizedRequest(path: "/auth/v1/user", method: "PUT", jsonObject: body)
+            try validateHTTP(data: data, response: resp)
         }
-        
-        let body: [String: Any] = ["factor_type": "totp", "friendly_name": "FinFlow iOS"]
-        let (data, resp) = try await request(path: "/auth/v1/factors", method: "POST", body: body, useJWT: true)
-        try validateHTTP(data: data, response: resp)
-        
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let id = json["id"] as? String,
-              let totp = json["totp"] as? [String: Any],
-              let secret = totp["secret"] as? String,
-              let uri = totp["uri"] as? String else {
-            throw AuthError.serverError("No se pudo generar el secreto 2FA.")
+        KeychainService.shared.save(enabled ? "1" : "0", forKey: "email_2fa_\(uid)")
+        await MainActor.run {
+            self.isEmail2FAEnabled = enabled
         }
-        return MFAEnrollmentResult(factorId: id, totpSecret: secret, qrCodeURI: uri)
+    }
+    
+    public func refreshEmail2FAStatus() async {
+        guard SupabaseConfig.isConfigured,
+              let uid = currentUserId,
+              !uid.isEmpty,
+              !uid.hasPrefix("local_") else { return }
+        guard let (data, resp) = try? await authorizedRequest(path: "/auth/v1/user", method: "GET", jsonObject: nil),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let meta = json["user_metadata"] as? [String: Any],
+              let enabled = meta["email_2fa_enabled"] as? Bool else {
+            return
+        }
+        KeychainService.shared.save(enabled ? "1" : "0", forKey: "email_2fa_\(uid)")
+        await MainActor.run {
+            self.isEmail2FAEnabled = enabled
+        }
     }
     
     public func refreshSessionIfNeeded() async {
@@ -219,37 +229,258 @@ public final class SupabaseService: ObservableObject {
             self.isAuthenticated = false
             self.currentUserId = nil
             self.currentEmail = nil
-            self.pendingMFAFactorId = nil
+            self.pendingEmail2FA = nil
+            self.isEmail2FAEnabled = false
             self.lastSyncDate = nil
             self.lastSyncError = nil
         }
     }
     
     public func deleteCloudDataForCurrentUser(userId: String) async throws {
-        if SupabaseConfig.isConfigured && !userId.hasPrefix("local_") {
-            let (_, txResp) = try await authorizedRequest(path: "/rest/v1/transactions?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
-            if let http = txResp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                throw AuthError.serverError("No se pudieron eliminar tus movimientos de la nube.")
+        let emailToClean = currentEmail?.lowercased()
+        if SupabaseConfig.isConfigured && !userId.hasPrefix("local_") && userId != "demo_user_finflow" {
+            let (rpcData, rpcResp) = try await authorizedRequest(
+                path: "/rest/v1/rpc/delete_own_account",
+                method: "POST",
+                jsonObject: [:]
+            )
+            if let http = rpcResp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+                if http.statusCode == 404 {
+                    // Respaldo si aún no se ejecutó delete_own_account() en Supabase
+                    let (_, txResp) = try await authorizedRequest(path: "/rest/v1/transactions?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
+                    if let txHttp = txResp as? HTTPURLResponse, !(200...299).contains(txHttp.statusCode) {
+                        throw AuthError.serverError("No se pudieron eliminar tus movimientos de la nube.")
+                    }
+                    _ = try? await authorizedRequest(path: "/rest/v1/budgets?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
+                    _ = try? await authorizedRequest(path: "/rest/v1/pending_invoices?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
+                    _ = try? await authorizedRequest(path: "/rest/v1/company_members?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
+                    let (_, profResp) = try await authorizedRequest(path: "/rest/v1/profiles?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
+                    if let profHttp = profResp as? HTTPURLResponse, !(200...299).contains(profHttp.statusCode) {
+                        throw AuthError.serverError("No se pudo eliminar tu perfil de la nube.")
+                    }
+                } else {
+                    try validateHTTP(data: rpcData, response: rpcResp)
+                }
             }
-            let (_, profResp) = try await authorizedRequest(path: "/rest/v1/profiles?user_id=eq.\(userId)", method: "DELETE", jsonObject: nil)
-            if let http = profResp as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                throw AuthError.serverError("No se pudo eliminar tu perfil de la nube.")
-            }
+        }
+        if let email = emailToClean, !email.isEmpty {
+            KeychainService.shared.delete(forKey: "local_pw_\(email)")
+            KeychainService.shared.delete(forKey: "local_uid_\(email)")
+        }
+        if !userId.isEmpty {
+            KeychainService.shared.delete(forKey: "email_2fa_\(userId)")
+            PersistenceService.shared.deleteLocalData(userId: userId)
         }
         signOut()
     }
     
     // MARK: - Sincronización en la Nube (PostgreSQL / PostgREST + RLS)
     
+    public struct CompanyMembershipResult: Codable {
+        public let companyId: String
+        public let companyName: String
+        public let inviteCode: String
+        public let role: CompanyRole
+    }
+    
+    public struct CompanyMemberRecord: Identifiable {
+        public let id: String
+        public let companyId: String
+        public let userId: String?
+        public let email: String
+        public let role: CompanyRole
+        public let status: String
+    }
+    
     public struct RemoteProfileRecord {
         public let displayName: String
         public let entityType: AccountEntityType
         public let individualFocus: IndividualFocus
+        public let companyId: String?
+        public let companyName: String
+        public let companyRole: CompanyRole
         public let baseCurrency: CurrencyCode
         public let monthlyFixedSalary: Double
         public let salaryCurrency: CurrencyCode
         public let salaryPayDay: Int
         public let reservePercentTarget: Double
+    }
+    
+    public func createCompany(name: String, ownerId: String, ownerEmail: String) async throws -> CompanyMembershipResult {
+        guard SupabaseConfig.isConfigured else {
+            throw AuthError.notConfigured
+        }
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let codeSuffix = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(5)).uppercased()
+        let inviteCode = "FF-\(codeSuffix)"
+        let companyId = UUID().uuidString.lowercased()
+        
+        let companyBody: [String: Any] = [
+            "id": companyId,
+            "name": cleanName,
+            "invite_code": inviteCode,
+            "owner_id": ownerId
+        ]
+        let (cData, cResp) = try await authorizedRequest(
+            path: "/rest/v1/companies",
+            method: "POST",
+            jsonObject: companyBody,
+            extraHeaders: ["Prefer": "return=minimal"]
+        )
+        try validateHTTP(data: cData, response: cResp)
+        
+        let memberBody: [String: Any] = [
+            "company_id": companyId,
+            "user_id": ownerId,
+            "email": ownerEmail.lowercased(),
+            "role": CompanyRole.admin.rawValue,
+            "status": "active",
+            "invited_by": ownerId
+        ]
+        let (mData, mResp) = try await authorizedRequest(
+            path: "/rest/v1/company_members",
+            method: "POST",
+            jsonObject: memberBody,
+            extraHeaders: ["Prefer": "return=minimal"]
+        )
+        try validateHTTP(data: mData, response: mResp)
+        
+        return CompanyMembershipResult(
+            companyId: companyId,
+            companyName: cleanName,
+            inviteCode: inviteCode,
+            role: .admin
+        )
+    }
+    
+    public func joinCompanyByCode(_ code: String) async throws -> CompanyMembershipResult {
+        guard SupabaseConfig.isConfigured else {
+            throw AuthError.notConfigured
+        }
+        let body: [String: Any] = ["p_invite_code": code.trimmingCharacters(in: .whitespacesAndNewlines)]
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/rpc/join_company_by_code",
+            method: "POST",
+            jsonObject: body
+        )
+        try validateHTTP(data: data, response: resp)
+        
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let cid = json["company_id"] as? String,
+              let cname = json["company_name"] as? String,
+              let invite = json["invite_code"] as? String,
+              let roleStr = json["role"] as? String else {
+            throw AuthError.serverError("No se pudo unir a la empresa con ese código.")
+        }
+        return CompanyMembershipResult(
+            companyId: cid,
+            companyName: cname,
+            inviteCode: invite,
+            role: CompanyRole(rawValue: roleStr) ?? .worker
+        )
+    }
+    
+    public func claimPendingCompanyInvitations() async throws -> CompanyMembershipResult? {
+        guard SupabaseConfig.isConfigured else { return nil }
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/rpc/claim_pending_company_invitations",
+            method: "POST",
+            jsonObject: [:]
+        )
+        try validateHTTP(data: data, response: resp)
+        
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let cid = json["company_id"] as? String,
+              let cname = json["company_name"] as? String,
+              let invite = json["invite_code"] as? String,
+              let roleStr = json["role"] as? String else {
+            return nil
+        }
+        return CompanyMembershipResult(
+            companyId: cid,
+            companyName: cname,
+            inviteCode: invite,
+            role: CompanyRole(rawValue: roleStr) ?? .worker
+        )
+    }
+    
+    public func fetchCompanyDetails(companyId: String) async throws -> (name: String, inviteCode: String)? {
+        guard SupabaseConfig.isConfigured else { return nil }
+        let path = "/rest/v1/companies?id=eq.\(companyId)&select=name,invite_code"
+        let (data, resp) = try await authorizedRequest(path: path, method: "GET", jsonObject: nil)
+        try validateHTTP(data: data, response: resp)
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+              let row = rows.first,
+              let name = row["name"] as? String,
+              let code = row["invite_code"] as? String else {
+            return nil
+        }
+        return (name, code)
+    }
+    
+    public func fetchCompanyMembers(companyId: String) async throws -> [CompanyMemberRecord] {
+        guard SupabaseConfig.isConfigured else { return [] }
+        let path = "/rest/v1/company_members?company_id=eq.\(companyId)&order=created_at.asc&select=*"
+        let (data, resp) = try await authorizedRequest(path: path, method: "GET", jsonObject: nil)
+        try validateHTTP(data: data, response: resp)
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            return []
+        }
+        return rows.compactMap { row in
+            guard let id = row["id"] as? String,
+                  let cid = row["company_id"] as? String,
+                  let email = row["email"] as? String,
+                  let roleStr = row["role"] as? String,
+                  let status = row["status"] as? String else {
+                return nil
+            }
+            return CompanyMemberRecord(
+                id: id,
+                companyId: cid,
+                userId: row["user_id"] as? String,
+                email: email,
+                role: CompanyRole(rawValue: roleStr) ?? .worker,
+                status: status
+            )
+        }
+    }
+    
+    public func inviteCompanyMember(companyId: String, email: String, role: CompanyRole, invitedBy: String) async throws {
+        guard SupabaseConfig.isConfigured else { throw AuthError.notConfigured }
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let body: [String: Any] = [
+            "p_company_id": companyId,
+            "p_email": cleanEmail,
+            "p_role": role.rawValue
+        ]
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/rpc/invite_company_member",
+            method: "POST",
+            jsonObject: body
+        )
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    public func updateCompanyMemberRole(memberId: String, role: CompanyRole) async throws {
+        guard SupabaseConfig.isConfigured else { throw AuthError.notConfigured }
+        let body: [String: Any] = ["role": role.rawValue]
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/company_members?id=eq.\(memberId)",
+            method: "PATCH",
+            jsonObject: body,
+            extraHeaders: ["Prefer": "return=minimal"]
+        )
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    public func removeCompanyMember(memberId: String) async throws {
+        guard SupabaseConfig.isConfigured else { throw AuthError.notConfigured }
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/company_members?id=eq.\(memberId)",
+            method: "DELETE",
+            jsonObject: nil
+        )
+        try validateHTTP(data: data, response: resp)
     }
     
     public func fetchProfile(userId: String) async throws -> RemoteProfileRecord? {
@@ -266,6 +497,9 @@ public final class SupabaseService: ObservableObject {
         let displayName = row["display_name"] as? String ?? ""
         let entity = AccountEntityType(rawValue: row["entity_type"] as? String ?? "") ?? .individual
         let focus = IndividualFocus(rawValue: row["individual_focus"] as? String ?? "") ?? .freelancer
+        let companyId = row["company_id"] as? String
+        let companyName = row["company_name"] as? String ?? ""
+        let companyRole = CompanyRole(rawValue: row["company_role"] as? String ?? "") ?? .admin
         let baseCurr = CurrencyCode(rawValue: row["base_currency"] as? String ?? "") ?? .pen
         let salary = (row["monthly_fixed_salary"] as? NSNumber)?.doubleValue ?? 0.0
         let salaryCurr = CurrencyCode(rawValue: row["salary_currency"] as? String ?? "") ?? .usd
@@ -276,6 +510,9 @@ public final class SupabaseService: ObservableObject {
             displayName: displayName,
             entityType: entity,
             individualFocus: focus,
+            companyId: companyId,
+            companyName: companyName,
+            companyRole: companyRole,
             baseCurrency: baseCurr,
             monthlyFixedSalary: salary,
             salaryCurrency: salaryCurr,
@@ -286,11 +523,15 @@ public final class SupabaseService: ObservableObject {
     
     public func upsertProfile(userId: String, profile: UserProfile, baseCurrency: CurrencyCode) async throws {
         guard SupabaseConfig.isConfigured else { return }
+        let companyIdValue: Any = (profile.companyId?.isEmpty == false) ? profile.companyId! : NSNull()
         let payload: [String: Any] = [
             "user_id": userId,
             "display_name": profile.displayName,
             "entity_type": profile.entityType.rawValue,
             "individual_focus": profile.individualFocus.rawValue,
+            "company_id": companyIdValue,
+            "company_name": profile.companyName,
+            "company_role": profile.companyRole.rawValue,
             "base_currency": baseCurrency.rawValue,
             "monthly_fixed_salary": profile.monthlyFixedSalary,
             "salary_currency": profile.salaryCurrency.rawValue,
@@ -307,9 +548,10 @@ public final class SupabaseService: ObservableObject {
         try validateHTTP(data: data, response: resp)
     }
     
-    public func fetchTransactions(userId: String) async throws -> [TransactionItem] {
+    public func fetchTransactions(userId: String, companyId: String? = nil) async throws -> [TransactionItem] {
         guard SupabaseConfig.isConfigured else { return [] }
-        let path = "/rest/v1/transactions?user_id=eq.\(userId)&order=date.desc&select=*"
+        let filter = (companyId?.isEmpty == false) ? "company_id=eq.\(companyId!)" : "user_id=eq.\(userId)&company_id=is.null"
+        let path = "/rest/v1/transactions?\(filter)&order=date.desc&select=*"
         let (data, resp) = try await authorizedRequest(path: path, method: "GET", jsonObject: nil)
         try validateHTTP(data: data, response: resp)
         
@@ -340,6 +582,8 @@ public final class SupabaseService: ObservableObject {
             let opCode = row["operation_code"] as? String
             let fingerprint = row["receipt_fingerprint"] as? String
             let notes = row["notes"] as? String ?? ""
+            let txCompanyId = row["company_id"] as? String
+            let createdBy = row["created_by_email"] as? String
             let rateType: RateType = (type == .income) ? .buy : .sell
             
             return TransactionItem(
@@ -361,7 +605,9 @@ public final class SupabaseService: ObservableObject {
                 supplierOrClient: supplier,
                 sourceAssetID: nil,
                 operationCode: opCode,
-                receiptFingerprint: fingerprint
+                receiptFingerprint: fingerprint,
+                companyId: txCompanyId,
+                createdByEmail: createdBy
             )
         }
     }
@@ -371,9 +617,13 @@ public final class SupabaseService: ObservableObject {
         let rows: [[String: Any]] = items.map { tx in
             let opValue: Any = (tx.operationCode?.isEmpty == false) ? tx.operationCode! : NSNull()
             let fpValue: Any = (tx.receiptFingerprint?.isEmpty == false) ? tx.receiptFingerprint! : NSNull()
+            let cidValue: Any = (tx.companyId?.isEmpty == false) ? tx.companyId! : NSNull()
+            let creatorValue = tx.createdByEmail ?? (currentEmail ?? "")
             return [
                 "id": tx.id.uuidString.lowercased(),
                 "user_id": userId,
+                "company_id": cidValue,
+                "created_by_email": creatorValue,
                 "title": tx.title,
                 "type": tx.type.rawValue,
                 "original_amount": tx.originalAmount,
@@ -400,10 +650,142 @@ public final class SupabaseService: ObservableObject {
         try validateHTTP(data: data, response: resp)
     }
     
-    public func deleteTransactions(ids: [UUID], userId: String) async throws {
+    public func deleteTransactions(ids: [UUID], userId: String, companyId: String? = nil) async throws {
         guard SupabaseConfig.isConfigured, !ids.isEmpty else { return }
         let joined = ids.map { $0.uuidString.lowercased() }.joined(separator: ",")
-        let path = "/rest/v1/transactions?user_id=eq.\(userId)&id=in.(\(joined))"
+        let ownerFilter = (companyId?.isEmpty == false) ? "company_id=eq.\(companyId!)" : "user_id=eq.\(userId)"
+        let path = "/rest/v1/transactions?\(ownerFilter)&id=in.(\(joined))"
+        let (data, resp) = try await authorizedRequest(path: path, method: "DELETE", jsonObject: nil)
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    // MARK: - Presupuestos y Cuentas Pendientes en la Nube
+    
+    public func fetchBudgets(userId: String, companyId: String? = nil) async throws -> [CategoryBudget] {
+        guard SupabaseConfig.isConfigured else { return [] }
+        let filter = (companyId?.isEmpty == false) ? "company_id=eq.\(companyId!)" : "user_id=eq.\(userId)&company_id=is.null"
+        let path = "/rest/v1/budgets?\(filter)&select=*"
+        let (data, resp) = try await authorizedRequest(path: path, method: "GET", jsonObject: nil)
+        try validateHTTP(data: data, response: resp)
+        
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            return []
+        }
+        return rows.compactMap { row in
+            guard let idStr = row["id"] as? String,
+                  let uuid = UUID(uuidString: idStr),
+                  let categoryName = row["category_name"] as? String,
+                  let limit = (row["monthly_limit"] as? NSNumber)?.doubleValue,
+                  let currRaw = row["currency"] as? String,
+                  let curr = CurrencyCode(rawValue: currRaw) else {
+                return nil
+            }
+            return CategoryBudget(id: uuid, categoryName: categoryName, monthlyLimit: limit, currency: curr)
+        }
+    }
+    
+    public func upsertBudgets(_ items: [CategoryBudget], userId: String, companyId: String? = nil) async throws {
+        guard SupabaseConfig.isConfigured, !items.isEmpty else { return }
+        let cidValue: Any = (companyId?.isEmpty == false) ? companyId! : NSNull()
+        let rows: [[String: Any]] = items.map { b in
+            [
+                "id": b.id.uuidString.lowercased(),
+                "user_id": userId,
+                "company_id": cidValue,
+                "category_name": b.categoryName,
+                "monthly_limit": b.monthlyLimit,
+                "currency": b.currency.rawValue,
+                "updated_at": isoString(from: Date())
+            ]
+        }
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/budgets?on_conflict=id",
+            method: "POST",
+            jsonObject: rows,
+            extraHeaders: ["Prefer": "resolution=merge-duplicates,return=minimal"]
+        )
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    public func deleteBudgets(ids: [UUID], userId: String, companyId: String? = nil) async throws {
+        guard SupabaseConfig.isConfigured, !ids.isEmpty else { return }
+        let joined = ids.map { $0.uuidString.lowercased() }.joined(separator: ",")
+        let ownerFilter = (companyId?.isEmpty == false) ? "company_id=eq.\(companyId!)" : "user_id=eq.\(userId)"
+        let path = "/rest/v1/budgets?\(ownerFilter)&id=in.(\(joined))"
+        let (data, resp) = try await authorizedRequest(path: path, method: "DELETE", jsonObject: nil)
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    public func fetchPendingInvoices(userId: String, companyId: String? = nil) async throws -> [PendingInvoice] {
+        guard SupabaseConfig.isConfigured else { return [] }
+        let filter = (companyId?.isEmpty == false) ? "company_id=eq.\(companyId!)" : "user_id=eq.\(userId)&company_id=is.null"
+        let path = "/rest/v1/pending_invoices?\(filter)&order=due_date.asc&select=*"
+        let (data, resp) = try await authorizedRequest(path: path, method: "GET", jsonObject: nil)
+        try validateHTTP(data: data, response: resp)
+        
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            return []
+        }
+        return rows.compactMap { row in
+            guard let idStr = row["id"] as? String,
+                  let uuid = UUID(uuidString: idStr),
+                  let title = row["title"] as? String,
+                  let amount = (row["amount"] as? NSNumber)?.doubleValue,
+                  let currRaw = row["currency"] as? String,
+                  let curr = CurrencyCode(rawValue: currRaw),
+                  let typeRaw = row["type"] as? String,
+                  let invType = InvoiceType(rawValue: typeRaw),
+                  let dueStr = row["due_date"] as? String,
+                  let dueDate = dateFromISO(dueStr) else {
+                return nil
+            }
+            return PendingInvoice(
+                id: uuid,
+                title: title,
+                contactName: row["contact_name"] as? String ?? "",
+                amount: amount,
+                currency: curr,
+                type: invType,
+                dueDate: dueDate,
+                isPaid: row["is_paid"] as? Bool ?? false,
+                notes: row["notes"] as? String ?? ""
+            )
+        }
+    }
+    
+    public func upsertPendingInvoices(_ items: [PendingInvoice], userId: String, companyId: String? = nil) async throws {
+        guard SupabaseConfig.isConfigured, !items.isEmpty else { return }
+        let cidValue: Any = (companyId?.isEmpty == false) ? companyId! : NSNull()
+        let rows: [[String: Any]] = items.map { inv in
+            [
+                "id": inv.id.uuidString.lowercased(),
+                "user_id": userId,
+                "company_id": cidValue,
+                "title": inv.title,
+                "contact_name": inv.contactName,
+                "amount": inv.amount,
+                "currency": inv.currency.rawValue,
+                "type": inv.type.rawValue,
+                "due_date": isoString(from: inv.dueDate),
+                "is_paid": inv.isPaid,
+                "notes": inv.notes,
+                "updated_at": isoString(from: Date())
+            ]
+        }
+        let (data, resp) = try await authorizedRequest(
+            path: "/rest/v1/pending_invoices?on_conflict=id",
+            method: "POST",
+            jsonObject: rows,
+            extraHeaders: ["Prefer": "resolution=merge-duplicates,return=minimal"]
+        )
+        try validateHTTP(data: data, response: resp)
+    }
+    
+    public func deletePendingInvoices(ids: [UUID], userId: String, companyId: String? = nil) async throws {
+        guard SupabaseConfig.isConfigured, !ids.isEmpty else { return }
+        let joined = ids.map { $0.uuidString.lowercased() }.joined(separator: ",")
+        let ownerFilter = (companyId?.isEmpty == false) ? "company_id=eq.\(companyId!)" : "user_id=eq.\(userId)"
+        let path = "/rest/v1/pending_invoices?\(ownerFilter)&id=in.(\(joined))"
         let (data, resp) = try await authorizedRequest(path: path, method: "DELETE", jsonObject: nil)
         try validateHTTP(data: data, response: resp)
     }
@@ -465,14 +847,13 @@ public final class SupabaseService: ObservableObject {
     
     // MARK: - Helpers
     
-    private func fetchVerifiedTOTPFactorId() async throws -> String? {
-        let (data, resp) = try await request(path: "/auth/v1/user", method: "GET", body: nil, useJWT: true)
-        try validateHTTP(data: data, response: resp)
+    private func parseEmail2FAEnabled(from data: Data) -> Bool {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let factors = json["factors"] as? [[String: Any]] else {
-            return nil
+              let user = json["user"] as? [String: Any],
+              let meta = user["user_metadata"] as? [String: Any] else {
+            return false
         }
-        return factors.first(where: { ($0["factor_type"] as? String) == "totp" && ($0["status"] as? String) == "verified" })?["id"] as? String
+        return (meta["email_2fa_enabled"] as? Bool) ?? false
     }
     
     private func persistSession(_ session: AuthSession) {

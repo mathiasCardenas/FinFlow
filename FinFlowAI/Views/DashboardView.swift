@@ -4,8 +4,6 @@ import UniformTypeIdentifiers
 
 public struct DashboardView: View {
     @EnvironmentObject var store: FinanceStore
-    @ObservedObject private var detector = ScreenshotAutoDetectorService.shared
-    @ObservedObject private var auth = SupabaseService.shared
     
     @State private var showingAddTransaction = false
     @State private var showingExpressRegister = false
@@ -13,9 +11,14 @@ public struct DashboardView: View {
     @State private var isBalanceVisible = true
     @State private var showingShareSheet = false
     @State private var pdfURL: URL? = nil
+    @State private var fileImportErrorMessage: String? = nil
+    
+    private var isRestrictedWorker: Bool {
+        store.profile.entityType == .business && store.profile.companyRole == .worker
+    }
     
     private var displayConversionRate: Double {
-        CurrencyConverterService.shared.getExchangeRate(from: store.baseCurrency, to: store.displayCurrency)
+        store.exchangeRate(from: store.baseCurrency, to: store.displayCurrency)
     }
 
     public var body: some View {
@@ -24,7 +27,7 @@ public struct DashboardView: View {
                 VStack(spacing: 18) {
                     
                     // MARK: - Estados en Vivo (IA / Sincronización / Errores)
-                    if detector.isScanning {
+                    if store.isScanningReceipt {
                         HStack(spacing: 10) {
                             ProgressView()
                             Text("Analizando comprobante con Apple Vision...")
@@ -38,26 +41,26 @@ public struct DashboardView: View {
                         .padding(.horizontal)
                     }
                     
-                    if let msg = detector.statusMessage {
+                    if let msg = store.scannerStatusMessage {
                         HStack(spacing: 10) {
-                            Image(systemName: detector.isErrorStatus ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                                .foregroundColor(detector.isErrorStatus ? .orange : .indigo)
+                            Image(systemName: store.isScannerErrorStatus ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                                .foregroundColor(store.isScannerErrorStatus ? .orange : .indigo)
                             Text(msg)
                                 .font(.caption)
                                 .foregroundColor(.primary)
                             Spacer()
-                            Button(action: { detector.clearStatus() }) {
+                            Button(action: { store.clearScannerStatus() }) {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundColor(.secondary)
                             }
                         }
                         .padding(12)
-                        .background((detector.isErrorStatus ? Color.orange : Color.indigo).opacity(0.12))
+                        .background((store.isScannerErrorStatus ? Color.orange : Color.indigo).opacity(0.12))
                         .cornerRadius(12)
                         .padding(.horizontal)
                     }
                     
-                    if let syncErr = auth.lastSyncError {
+                    if let syncErr = store.lastSyncError {
                         HStack(spacing: 10) {
                             Image(systemName: "icloud.slash.fill")
                                 .foregroundColor(.orange)
@@ -183,6 +186,32 @@ public struct DashboardView: View {
                     }
                     .padding(.horizontal)
 
+                    if isRestrictedWorker {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Label("Modo Operativo • \(store.profile.companyName)", systemImage: "person.crop.circle.badge.plus")
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.indigo)
+                                Spacer()
+                                Text("Trabajador")
+                                    .font(.caption2)
+                                    .fontWeight(.bold)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Color.indigo.opacity(0.12))
+                                    .foregroundColor(.indigo)
+                                    .clipShape(Capsule())
+                            }
+                            Text("Registra boletas, ingresos o gastos con Express, Cámara o PDF. Todo se sincroniza al instante con tu equipo.")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(16)
+                        .background(Color(UIColor.secondarySystemGroupedBackground))
+                        .cornerRadius(18)
+                        .padding(.horizontal)
+                    } else {
                     // MARK: - Tarjeta Balance Hero
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
@@ -331,6 +360,7 @@ public struct DashboardView: View {
                     }
 
                     // MARK: - Lista de Actividad Reciente
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Text("Actividad Reciente Multimoneda")
@@ -379,13 +409,18 @@ public struct DashboardView: View {
                 }
                 .padding(.vertical)
             }
+            .refreshable {
+                store.refreshFromCloud()
+            }
             .navigationTitle("Dashboard")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 12) {
-                        Button(action: exportPDF) {
-                            Image(systemName: "square.and.arrow.up")
-                                .foregroundColor(.indigo)
+                        if !isRestrictedWorker {
+                            Button(action: exportPDF) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .foregroundColor(.indigo)
+                            }
                         }
                         
                         Button(action: { showingAddTransaction = true }) {
@@ -412,9 +447,22 @@ public struct DashboardView: View {
                 allowedContentTypes: [.pdf, .image],
                 allowsMultipleSelection: false
             ) { result in
-                if case .success(let urls) = result, let url = urls.first {
-                    handleImportedFile(url)
+                switch result {
+                case .success(let urls):
+                    if let url = urls.first {
+                        handleImportedFile(url)
+                    }
+                case .failure(let error):
+                    fileImportErrorMessage = "No se pudo importar el archivo: \(error.localizedDescription)"
                 }
+            }
+            .alert("Error de Importación", isPresented: Binding(
+                get: { fileImportErrorMessage != nil },
+                set: { if !$0 { fileImportErrorMessage = nil } }
+            )) {
+                Button("Entendido", role: .cancel) { fileImportErrorMessage = nil }
+            } message: {
+                Text(fileImportErrorMessage ?? "")
             }
         }
     }
@@ -552,50 +600,17 @@ public struct DashboardView: View {
     }
     
     private func triggerManualScreenshotCheck() {
-        let processed = Set(store.processedAssetIDs)
-        let existingAssets = Set(store.transactions.compactMap { $0.sourceAssetID })
-        
-        if detector.authorizationStatus == .notDetermined {
-            detector.requestAuthorization { granted in
-                if granted {
-                    detector.checkRecentScreenshots(
-                        settings: store.profile.autoCapture,
-                        processedAssetIDs: processed,
-                        existingAssetIDs: existingAssets,
-                        forceManualScan: true
-                    )
-                }
-            }
-        } else {
-            detector.checkRecentScreenshots(
-                settings: store.profile.autoCapture,
-                processedAssetIDs: processed,
-                existingAssetIDs: existingAssets,
-                forceManualScan: true
-            )
-        }
+        store.checkRecentScreenshots(forceManualScan: true)
     }
     
     private func handleImportedFile(_ url: URL) {
-        if url.pathExtension.lowercased() == "pdf" {
-            detector.createDraftFromPDF(url: url) { _ in }
-        } else {
-            let needsStop = url.startAccessingSecurityScopedResource()
-            defer { if needsStop { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url), let img = UIImage(data: data) {
-                detector.createDraftFromImage(img, sourceLabel: "Imagen importada (\(url.lastPathComponent))")
-            }
+        store.importReceiptFile(url: url) { errMsg in
+            fileImportErrorMessage = errMsg
         }
     }
     
     private func exportPDF() {
-        if let url = PDFReportGenerator.generateReport(
-            baseCurrency: store.baseCurrency,
-            netBalance: store.netBalanceInBaseCurrency,
-            totalIncome: store.totalIncomeInBaseCurrency,
-            totalExpense: store.totalExpenseInBaseCurrency,
-            transactions: store.transactions
-        ) {
+        if let url = store.exportPDFReport() {
             self.pdfURL = url
             self.showingShareSheet = true
         }

@@ -1,15 +1,7 @@
 import SwiftUI
 
 public struct AuthView: View {
-    @ObservedObject private var auth = SupabaseService.shared
-    
-    @State private var isSignUp: Bool = false
-    @State private var email: String = ""
-    @State private var password: String = ""
-    @State private var confirmPassword: String = ""
-    @State private var mfaCode: String = ""
-    @State private var isLoading: Bool = false
-    @State private var errorMessage: String? = nil
+    @StateObject private var viewModel = AuthViewModel()
     
     public init() {}
     
@@ -31,16 +23,16 @@ public struct AuthView: View {
                             .font(.largeTitle)
                             .fontWeight(.bold)
                         
-                        Text(auth.pendingMFAFactorId != nil
+                        Text(viewModel.pendingEmail2FA != nil
                              ? "Verificación en dos pasos (2FA)"
-                             : (isSignUp ? "Crea tu cuenta segura" : "Inicia sesión en tu cuenta"))
+                             : (viewModel.isSignUp ? "Crea tu cuenta segura" : "Inicia sesión en tu cuenta"))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     }
                     .padding(.top, 24)
                     
-                    if let factorId = auth.pendingMFAFactorId {
-                        mfaVerificationCard(factorId: factorId)
+                    if let pendingEmail = viewModel.pendingEmail2FA {
+                        email2FAVerificationCard(email: pendingEmail)
                     } else {
                         credentialsCard
                     }
@@ -53,7 +45,7 @@ public struct AuthView: View {
     
     private var credentialsCard: some View {
         VStack(spacing: 16) {
-            Picker("Modo", selection: $isSignUp) {
+            Picker("Modo", selection: $viewModel.isSignUp) {
                 Text("Iniciar Sesión").tag(false)
                 Text("Crear Cuenta").tag(true)
             }
@@ -63,7 +55,7 @@ public struct AuthView: View {
                 Text("Correo electrónico")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                TextField("tu@correo.com", text: $email)
+                TextField("tu@correo.com", text: $viewModel.email)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -76,47 +68,54 @@ public struct AuthView: View {
                 Text("Contraseña")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                SecureField("Mínimo 8 caracteres", text: $password)
+                SecureField("Mínimo 8 caracteres", text: $viewModel.password)
                     .padding(12)
                     .background(Color(UIColor.secondarySystemGroupedBackground))
                     .cornerRadius(12)
             }
             
-            if isSignUp {
+            if viewModel.isSignUp {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Confirmar contraseña")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    SecureField("Repite tu contraseña", text: $confirmPassword)
+                    SecureField("Repite tu contraseña", text: $viewModel.confirmPassword)
                         .padding(12)
                         .background(Color(UIColor.secondarySystemGroupedBackground))
                         .cornerRadius(12)
                 }
             }
             
-            if let err = errorMessage {
+            if let hint = viewModel.passwordValidationHint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundColor(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            
+            if let err = viewModel.errorMessage {
                 Text(err)
                     .font(.caption)
                     .foregroundColor(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             
-            Button(action: submitCredentials) {
+            Button(action: { viewModel.submitCredentials() }) {
                 HStack {
-                    if isLoading {
+                    if viewModel.isLoading {
                         ProgressView()
                             .tint(.white)
                     }
-                    Text(isSignUp ? "Crear Cuenta" : "Entrar")
+                    Text(viewModel.isSignUp ? "Crear Cuenta" : "Entrar")
                         .fontWeight(.bold)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
-                .background(canSubmit ? Color.indigo : Color.gray.opacity(0.35))
+                .background(viewModel.canSubmit ? Color.indigo : Color.gray.opacity(0.35))
                 .foregroundColor(.white)
                 .cornerRadius(14)
             }
-            .disabled(!canSubmit || isLoading)
+            .disabled(!viewModel.canSubmit || viewModel.isLoading)
             
             HStack(spacing: 6) {
                 Image(systemName: "lock.shield.fill")
@@ -130,14 +129,14 @@ public struct AuthView: View {
         }
     }
     
-    private func mfaVerificationCard(factorId: String) -> some View {
+    private func email2FAVerificationCard(email: String) -> some View {
         VStack(spacing: 16) {
-            Text("Ingresa el código de 6 dígitos de tu app autenticadora.")
+            Text("Enviamos un código de verificación a **\(email)**. Ingresa el código de 8 dígitos que llegó a tu correo.")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
             
-            TextField("000000", text: $mfaCode)
+            TextField("00000000", text: $viewModel.otpCode)
                 .keyboardType(.numberPad)
                 .font(.system(size: 28, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
@@ -145,72 +144,46 @@ public struct AuthView: View {
                 .background(Color(UIColor.secondarySystemGroupedBackground))
                 .cornerRadius(14)
             
-            if let err = errorMessage {
+            if let info = viewModel.infoMessage {
+                Text(info)
+                    .font(.caption)
+                    .foregroundColor(.green)
+            }
+            
+            if let err = viewModel.errorMessage {
                 Text(err)
                     .font(.caption)
                     .foregroundColor(.red)
             }
             
-            Button(action: { submitMFA(factorId: factorId) }) {
-                Text("Verificar 2FA")
-                    .fontWeight(.bold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(mfaCode.count >= 6 ? Color.indigo : Color.gray.opacity(0.35))
-                    .foregroundColor(.white)
-                    .cornerRadius(14)
+            Button(action: { viewModel.submitEmailOTP(email: email) }) {
+                HStack {
+                    if viewModel.isLoading {
+                        ProgressView().tint(.white)
+                    }
+                    Text("Verificar Código")
+                        .fontWeight(.bold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(viewModel.otpCode.trimmingCharacters(in: .whitespaces).count >= 8 ? Color.indigo : Color.gray.opacity(0.35))
+                .foregroundColor(.white)
+                .cornerRadius(14)
             }
-            .disabled(mfaCode.count < 6 || isLoading)
+            .disabled(viewModel.otpCode.trimmingCharacters(in: .whitespaces).count < 8 || viewModel.isLoading)
+            
+            Button("Reenviar código al correo") {
+                viewModel.resendEmailOTP(email: email)
+            }
+            .font(.subheadline)
+            .foregroundColor(.indigo)
+            .disabled(viewModel.isLoading)
             
             Button("Cancelar e iniciar con otra cuenta") {
-                auth.signOut()
+                viewModel.cancel2FA()
             }
             .font(.caption)
             .foregroundColor(.secondary)
-        }
-    }
-    
-    private var canSubmit: Bool {
-        let validEmail = email.contains("@") && email.contains(".")
-        if isSignUp {
-            return validEmail && password.count >= 6 && password == confirmPassword
-        }
-        return validEmail && !password.isEmpty
-    }
-    
-    private func submitCredentials() {
-        errorMessage = nil
-        isLoading = true
-        Task {
-            do {
-                if isSignUp {
-                    try await auth.signUp(email: email, password: password)
-                } else {
-                    try await auth.signIn(email: email, password: password)
-                }
-            } catch AuthError.mfaRequired {
-                // La vista cambia automáticamente al modo 2FA
-            } catch {
-                await MainActor.run {
-                    self.errorMessage = error.localizedDescription
-                }
-            }
-            await MainActor.run { self.isLoading = false }
-        }
-    }
-    
-    private func submitMFA(factorId: String) {
-        errorMessage = nil
-        isLoading = true
-        Task {
-            do {
-                try await auth.verifyMFA(factorId: factorId, code: mfaCode)
-            } catch {
-                await MainActor.run {
-                    self.errorMessage = error.localizedDescription
-                }
-            }
-            await MainActor.run { self.isLoading = false }
         }
     }
 }

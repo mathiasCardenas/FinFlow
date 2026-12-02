@@ -103,7 +103,10 @@ public class ReceiptScannerService {
                 try handler.perform([request])
             } catch {
                 DispatchQueue.main.async {
-                    completion(ScannedReceiptResult(date: fallbackDate))
+                    completion(ScannedReceiptResult(
+                        date: fallbackDate,
+                        errorMessage: "No se pudo analizar el comprobante con Apple Vision (\(error.localizedDescription))."
+                    ))
                 }
             }
         }
@@ -177,7 +180,11 @@ public class ReceiptScannerService {
             
             guard let pdf = PDFDocument(url: url), pdf.pageCount > 0 else {
                 DispatchQueue.main.async {
-                    completion(ScannedReceiptResult(title: url.deletingPathExtension().lastPathComponent, date: fallbackDate))
+                    completion(ScannedReceiptResult(
+                        title: url.deletingPathExtension().lastPathComponent,
+                        date: fallbackDate,
+                        errorMessage: "No se pudo abrir el archivo PDF seleccionado o está vacío."
+                    ))
                 }
                 return
             }
@@ -213,7 +220,11 @@ public class ReceiptScannerService {
             }
             
             DispatchQueue.main.async {
-                completion(ScannedReceiptResult(title: url.deletingPathExtension().lastPathComponent, date: fallbackDate))
+                completion(ScannedReceiptResult(
+                    title: url.deletingPathExtension().lastPathComponent,
+                    date: fallbackDate,
+                    errorMessage: "El archivo PDF no contiene texto ni páginas legibles."
+                ))
             }
         }
     }

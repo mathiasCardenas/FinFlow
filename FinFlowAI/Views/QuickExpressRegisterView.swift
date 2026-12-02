@@ -306,7 +306,7 @@ public struct QuickExpressRegisterView: View {
     
     private func commitPreset(_ preset: QuickPreset, exactDate: Date = Date()) {
         let rateType: RateType = (preset.type == .income) ? .buy : .sell
-        let rate = CurrencyConverterService.shared.getExchangeRate(from: preset.currency, to: store.baseCurrency, source: .sunat, rateType: rateType)
+        let rate = store.exchangeRate(from: preset.currency, to: store.baseCurrency, source: .sunat, rateType: rateType)
         let isAnom = (preset.type == .expense) && store.detectIfAnomaly(amountInBase: preset.amount * rate, category: preset.categoryName)
         let tx = TransactionItem(
             title: preset.title,
@@ -355,7 +355,7 @@ public struct QuickExpressRegisterView: View {
             ? (type == .income ? "Ingreso Express (\(categoryName))" : "Gasto Express (\(categoryName))")
             : title
         let rateType: RateType = (type == .income) ? .buy : .sell
-        let rate = CurrencyConverterService.shared.getExchangeRate(from: currency, to: store.baseCurrency, source: .sunat, rateType: rateType)
+        let rate = store.exchangeRate(from: currency, to: store.baseCurrency, source: .sunat, rateType: rateType)
         let isAnom = (type == .expense) && store.detectIfAnomaly(amountInBase: parsedAmount * rate, category: categoryName)
         
         let tx = TransactionItem(

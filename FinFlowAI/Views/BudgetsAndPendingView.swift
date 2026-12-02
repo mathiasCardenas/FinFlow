@@ -132,9 +132,15 @@ public struct BudgetsAndPendingView: View {
                             }
                             .padding(.vertical, 6)
                         }
+                        .onDelete { offsets in
+                            store.deleteBudgets(at: offsets)
+                        }
                     }
                 }
                 .listStyle(.insetGrouped)
+                .refreshable {
+                    store.refreshFromCloud()
+                }
             }
         }
     }
@@ -164,6 +170,11 @@ public struct BudgetsAndPendingView: View {
                     ForEach(payables) { item in
                         invoiceRow(item)
                     }
+                    .onDelete { offsets in
+                        let ids = Set(offsets.map { payables[$0].id })
+                        let storeOffsets = IndexSet(store.pendingInvoices.indices.filter { ids.contains(store.pendingInvoices[$0].id) })
+                        store.deleteInvoice(at: storeOffsets)
+                    }
                 }
             }
             
@@ -176,10 +187,18 @@ public struct BudgetsAndPendingView: View {
                     ForEach(receivables) { item in
                         invoiceRow(item)
                     }
+                    .onDelete { offsets in
+                        let ids = Set(offsets.map { receivables[$0].id })
+                        let storeOffsets = IndexSet(store.pendingInvoices.indices.filter { ids.contains(store.pendingInvoices[$0].id) })
+                        store.deleteInvoice(at: storeOffsets)
+                    }
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .refreshable {
+            store.refreshFromCloud()
+        }
     }
     
     private func invoiceRow(_ item: PendingInvoice) -> some View {
@@ -220,7 +239,7 @@ public struct BudgetsAndPendingView: View {
                     .fontWeight(.bold)
                     .foregroundColor(item.type == .payable ? .red : .green)
                 
-                let inBase = CurrencyConverterService.shared.convert(amount: item.amount, from: item.currency, to: store.baseCurrency)
+                let inBase = store.convertAmount(item.amount, from: item.currency, to: store.baseCurrency)
                 Text("≈ \(store.baseCurrency.symbol)\(String(format: "%.2f", inBase))")
                     .font(.caption2)
                     .foregroundColor(.secondary)

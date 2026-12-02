@@ -77,4 +77,11 @@ public class PersistenceService {
             return nil
         }
     }
+    
+    public func deleteLocalData(userId: String?) {
+        let url = fileURL(for: userId)
+        if FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
 }

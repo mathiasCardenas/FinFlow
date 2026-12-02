@@ -3,70 +3,78 @@ import Photos
 
 public struct SettingsView: View {
     @EnvironmentObject var store: FinanceStore
-    @StateObject private var converter = CurrencyConverterService.shared
-    @ObservedObject private var detector = ScreenshotAutoDetectorService.shared
-    @ObservedObject private var auth = SupabaseService.shared
     
     @State private var salaryText: String = ""
-    @State private var mfaEnrollment: MFAEnrollmentResult? = nil
-    @State private var mfaError: String? = nil
+    @State private var email2FAToggle: Bool = false
+    @State private var isUpdating2FA: Bool = false
+    @State private var isAwaiting2FAConfirmation: Bool = false
+    @State private var confirm2FACode: String = ""
+    @State private var securityMessage: String? = nil
+    @State private var securityIsError: Bool = false
     @State private var showingDeleteConfirm = false
     @State private var isDeletingAccount = false
     
     public var body: some View {
         NavigationStack {
             Form {
-                // MARK: - Cuenta y Seguridad (Supabase / 2FA)
-                Section(header: Text("Cuenta y Seguridad")) {
+                // MARK: - Cuenta y Seguridad
+                Section(
+                    header: Text("Cuenta y Seguridad"),
+                    footer: Text("Si activas la verificación en 2 pasos, primero confirmaremos que recibes el código de 8 dígitos en tu correo antes de habilitarlo.")
+                ) {
                     HStack {
                         Text("Usuario")
                         Spacer()
-                        Text(auth.currentEmail ?? "Sesión local")
+                        Text(store.authUserEmail ?? "Sesión local")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                     
-                    Button("Configurar Doble Autenticación (2FA)") {
-                        Task {
-                            do {
-                                let res = try await auth.enrollTOTP()
-                                await MainActor.run { self.mfaEnrollment = res }
-                            } catch {
-                                await MainActor.run { self.mfaError = error.localizedDescription }
+                    Toggle("Verificación en 2 Pasos por Correo", isOn: $email2FAToggle)
+                        .disabled(isUpdating2FA || isAwaiting2FAConfirmation || store.authUserId == nil)
+                        .onChange(of: email2FAToggle) { newValue in
+                            if newValue == true && !store.isEmail2FAEnabled && !isAwaiting2FAConfirmation {
+                                startEmail2FAConfirmation()
+                            } else if newValue == false && store.isEmail2FAEnabled {
+                                disableEmail2FA()
                             }
                         }
-                    }
                     
-                    if let mfa = mfaEnrollment {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Secreto TOTP (Google/Apple Authenticator):")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                            Text(mfa.totpSecret)
+                    if isAwaiting2FAConfirmation, let email = store.authUserEmail {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Ingresa el código de 8 dígitos enviado a \(email) para confirmar:")
                                 .font(.caption)
-                                .fontWeight(.bold)
-                                .textSelection(.enabled)
+                                .foregroundColor(.secondary)
+                            
+                            TextField("00000000", text: $confirm2FACode)
+                                .keyboardType(.numberPad)
+                                .textFieldStyle(.roundedBorder)
+                            
+                            HStack(spacing: 12) {
+                                Button("Confirmar y Activar") {
+                                    verifyAndEnableEmail2FA(email: email)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.indigo)
+                                .disabled(confirm2FACode.trimmingCharacters(in: .whitespaces).count < 8 || isUpdating2FA)
+                                
+                                Button("Cancelar", role: .cancel) {
+                                    isAwaiting2FAConfirmation = false
+                                    confirm2FACode = ""
+                                    email2FAToggle = false
+                                    securityMessage = nil
+                                }
+                                .disabled(isUpdating2FA)
+                            }
                         }
+                        .padding(.vertical, 4)
                     }
                     
-                    if let err = mfaError {
-                        Text(err)
+                    if let msg = securityMessage {
+                        Text(msg)
                             .font(.caption)
-                            .foregroundColor(.red)
+                            .foregroundColor(securityIsError ? .red : .green)
                     }
-                    
-                    Button("Cerrar Sesión", role: .destructive) {
-                        auth.signOut()
-                    }
-                    
-                    Button(role: .destructive, action: { showingDeleteConfirm = true }) {
-                        if isDeletingAccount {
-                            ProgressView()
-                        } else {
-                            Text("Eliminar mis datos y cerrar sesión")
-                        }
-                    }
-                    .disabled(isDeletingAccount)
                 }
                 
                 // MARK: - Perfil de Cuenta
@@ -74,10 +82,23 @@ public struct SettingsView: View {
                     TextField("Tu nombre o alias", text: $store.profile.displayName)
                     
                     if store.profile.entityType == .business {
-                        TextField("Nombre de la empresa", text: $store.profile.companyName)
-                        Picker("Rol en el equipo", selection: $store.profile.companyRole) {
-                            ForEach(CompanyRole.allCases) { role in
-                                Text(role.rawValue).tag(role)
+                        HStack {
+                            Text("Empresa")
+                            Spacer()
+                            Text(store.profile.companyName.isEmpty ? "Empresa" : store.profile.companyName)
+                                .foregroundColor(.secondary)
+                        }
+                        HStack {
+                            Text("Tu Rol")
+                            Spacer()
+                            Text(store.profile.companyRole.rawValue)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.indigo)
+                        }
+                        if store.profile.companyRole.canManageTeam {
+                            NavigationLink(destination: CompanyTeamView()) {
+                                Label("Equipo y Roles de Empresa", systemImage: "person.3.fill")
+                                    .foregroundColor(.indigo)
                             }
                         }
                     } else {
@@ -122,22 +143,17 @@ public struct SettingsView: View {
                             }
                         }
                     }
-                    
-                    Button("Cambiar Tipo de Cuenta (Individual / Empresa)") {
-                        store.resetOnboarding()
-                    }
-                    .foregroundColor(.indigo)
                 }
                 
                 // MARK: - Auto-Detección de Capturas (Sin gastar batería)
                 Section(
                     header: Text("Auto-Detección de Capturas y Comprobantes"),
-                    footer: Text("Al abrir FinFlow AI dentro de la ventana configurada tras tomar una captura (Yape, BCP, Interbank o boleta), la app la detecta sola y abre la confirmación de 1 toque sin consumir batería en segundo plano.")
+                    footer: Text("Al abrir FinFlow AI dentro de la ventana configurada tras tomar una captura o foto de boleta (Yape, BCP, Interbank o recibo físico), la app la detecta sola y abre la confirmación de 1 toque sin consumir batería en segundo plano.")
                 ) {
                     Toggle("Activar Auto-Detección", isOn: $store.profile.autoCapture.isEnabled)
                         .onChange(of: store.profile.autoCapture.isEnabled) { enabled in
-                            if enabled && detector.authorizationStatus == .notDetermined {
-                                detector.requestAuthorization { _ in }
+                            if enabled && store.photoAuthorizationStatus == .notDetermined {
+                                store.requestPhotoAuthorization()
                             }
                         }
                     
@@ -147,8 +163,6 @@ public struct SettingsView: View {
                         Text("5 minutos").tag(5)
                         Text("10 minutos").tag(10)
                     }
-                    
-                    Toggle("Solo Capturas de Pantalla", isOn: $store.profile.autoCapture.screenshotsOnly)
                     
                     HStack {
                         Text("Permiso de Fotos")
@@ -160,14 +174,9 @@ public struct SettingsView: View {
                     
                     Button(photoPermissionAuthorized ? "Probar Detección Ahora" : "Autorizar Acceso a Fotos") {
                         if photoPermissionAuthorized {
-                            detector.checkRecentScreenshots(
-                                settings: store.profile.autoCapture,
-                                processedAssetIDs: Set(store.processedAssetIDs),
-                                existingAssetIDs: Set(store.transactions.compactMap { $0.sourceAssetID }),
-                                forceManualScan: true
-                            )
+                            store.checkRecentScreenshots(forceManualScan: true)
                         } else {
-                            detector.requestAuthorization { _ in }
+                            store.requestPhotoAuthorization()
                         }
                     }
                 }
@@ -224,7 +233,7 @@ public struct SettingsView: View {
                             Text("Dólar SUNAT (Oficial)")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
-                            Text("Compra: S/ \(String(format: "%.3f", converter.sunatUSDBuy)) | Venta: S/ \(String(format: "%.3f", converter.sunatUSDSell))")
+                            Text("Compra: S/ \(String(format: "%.3f", store.sunatUSDBuy)) | Venta: S/ \(String(format: "%.3f", store.sunatUSDSell))")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -238,45 +247,49 @@ public struct SettingsView: View {
                             Text("Dólar Mercado / Paralelo")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
-                            Text("Compra: S/ \(String(format: "%.3f", converter.marketUSDBuy)) | Venta: S/ \(String(format: "%.3f", converter.marketUSDSell))")
+                            Text("Compra: S/ \(String(format: "%.3f", store.marketUSDBuy)) | Venta: S/ \(String(format: "%.3f", store.marketUSDSell))")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        Image(systemName: "arrow.triangle.2.circlepath")
+                        Image(systemName: "chart.line.uptrend.xyaxis")
                             .foregroundColor(.green)
                     }
                     
                     Button(action: {
                         Task {
-                            await converter.fetchLiveRates()
+                            await store.refreshExchangeRates()
                         }
                     }) {
                         HStack {
-                            if converter.isFetchingLive {
+                            if store.isFetchingRates {
                                 ProgressView()
                                     .padding(.trailing, 4)
                             }
-                            Text(converter.isFetchingLive ? "Consultando API en vivo..." : "Actualizar Tasas de Cambio Ahora")
+                            Text(store.isFetchingRates ? "Consultando API en vivo..." : "Actualizar Tasas de Cambio Ahora")
                                 .font(.subheadline)
                                 .fontWeight(.medium)
                             Spacer()
                             Image(systemName: "arrow.clockwise")
                         }
                     }
-                    .disabled(converter.isFetchingLive)
+                    .disabled(store.isFetchingRates)
                     
-                    if let fetchErr = converter.lastFetchError {
-                        Text(fetchErr)
+                    if let fetchErr = store.ratesFetchError {
+                        Label(fetchErr, systemImage: "exclamationmark.triangle.fill")
                             .font(.caption)
                             .foregroundColor(.orange)
+                    } else if let successMsg = store.ratesFetchSuccessMessage {
+                        Label(successMsg, systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundColor(.green)
                     }
                 }
                 
                 // MARK: - Tabla de Divisas Globales
                 Section(header: Text("Tasas Referenciales")) {
                     ForEach(CurrencyCode.allCases.filter { $0 != store.baseCurrency }) { curr in
-                        let rate = converter.getExchangeRate(from: curr, to: store.baseCurrency)
+                        let rate = store.exchangeRate(from: curr, to: store.baseCurrency)
                         HStack {
                             Text("\(curr.flag) 1 \(curr.rawValue)")
                                 .fontWeight(.medium)
@@ -287,73 +300,152 @@ public struct SettingsView: View {
                     }
                 }
                 
-                // MARK: - Datos y Almacenamiento
-                Section(header: Text("Almacenamiento Local (Persistencia)")) {
-                    HStack {
-                        Image(systemName: "internaldrive.fill")
-                            .foregroundColor(.green)
-                        Text("Base de Datos Local")
-                        Spacer()
-                        Text("Activa (Guardado Permanente)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
-                
                 // MARK: - Acerca de
                 Section(header: Text("Acerca de FinFlow AI")) {
                     HStack {
                         Text("Versión App")
                         Spacer()
-                        Text("2.4.0")
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.7.0")
                             .foregroundColor(.secondary)
+                    }
+                }
+                
+                // MARK: - Sesión y Eliminación de Cuenta
+                Section {
+                    Button("Cerrar Sesión", role: .destructive) {
+                        store.signOut()
                     }
                     
-                    HStack {
-                        Text("Sincronización")
-                        Spacer()
-                        Text(auth.lastSyncDate != nil ? "En la nube (Activa)" : "Local + Nube")
-                            .foregroundColor(.secondary)
+                    Button(role: .destructive, action: { showingDeleteConfirm = true }) {
+                        if isDeletingAccount {
+                            ProgressView()
+                        } else {
+                            Text("Eliminar mis datos")
+                        }
                     }
+                    .disabled(isDeletingAccount)
                 }
             }
             .navigationTitle("Configuración")
             .onAppear {
-                detector.refreshAuthorizationStatus()
+                store.refreshPhotoAuthorizationStatus()
+                email2FAToggle = store.isEmail2FAEnabled
+                Task {
+                    await store.refreshEmail2FAStatus()
+                    await MainActor.run {
+                        email2FAToggle = store.isEmail2FAEnabled
+                    }
+                }
                 if store.profile.monthlyFixedSalary > 0 {
                     salaryText = String(format: "%.2f", store.profile.monthlyFixedSalary)
                 }
             }
-            .alert("Eliminar Datos de la Cuenta", isPresented: $showingDeleteConfirm) {
+            .alert("¿Estás seguro?", isPresented: $showingDeleteConfirm) {
                 Button("Cancelar", role: .cancel) {}
-                Button("Eliminar Todo", role: .destructive) {
+                Button("Eliminar mis datos", role: .destructive) {
                     isDeletingAccount = true
                     Task {
                         do {
                             try await store.deleteCurrentAccountData()
                         } catch {
-                            await MainActor.run { mfaError = error.localizedDescription }
+                            await MainActor.run {
+                                securityMessage = error.localizedDescription
+                                securityIsError = true
+                            }
                         }
                         await MainActor.run { isDeletingAccount = false }
                     }
                 }
             } message: {
-                Text("Se borrarán tu perfil y movimientos guardados en la nube y en este dispositivo, y se cerrará tu sesión.")
+                Text("Esta acción no se puede deshacer: eliminará todos tus datos guardados y cerrará tu sesión. Si deseas conservar tus datos, solo cierra sesión.")
             }
         }
     }
     
     private var photoPermissionAuthorized: Bool {
-        detector.authorizationStatus == .authorized || detector.authorizationStatus == .limited
+        store.photoAuthorizationStatus == .authorized || store.photoAuthorizationStatus == .limited
     }
     
     private var photoPermissionLabel: String {
-        switch detector.authorizationStatus {
+        switch store.photoAuthorizationStatus {
         case .authorized: return "Autorizado"
         case .limited: return "Acceso limitado"
         case .denied, .restricted: return "Denegado (Ajustes iOS)"
         case .notDetermined: return "Pendiente"
         @unknown default: return "Desconocido"
+        }
+    }
+    
+    private func startEmail2FAConfirmation() {
+        guard let email = store.authUserEmail, !email.isEmpty else {
+            email2FAToggle = false
+            return
+        }
+        isUpdating2FA = true
+        securityMessage = nil
+        Task {
+            do {
+                try await store.sendEmail2FACode(email: email)
+                await MainActor.run {
+                    isAwaiting2FAConfirmation = true
+                    confirm2FACode = ""
+                    securityMessage = "Código enviado a \(email). Revisa tu correo."
+                    securityIsError = false
+                }
+            } catch {
+                await MainActor.run {
+                    email2FAToggle = false
+                    isAwaiting2FAConfirmation = false
+                    securityMessage = error.localizedDescription
+                    securityIsError = true
+                }
+            }
+            await MainActor.run { isUpdating2FA = false }
+        }
+    }
+    
+    private func verifyAndEnableEmail2FA(email: String) {
+        isUpdating2FA = true
+        securityMessage = nil
+        Task {
+            do {
+                try await store.verifyEmail2FA(email: email, code: confirm2FACode)
+                try await store.setEmail2FAEnabled(true)
+                await MainActor.run {
+                    isAwaiting2FAConfirmation = false
+                    confirm2FACode = ""
+                    email2FAToggle = true
+                    securityMessage = "2FA por correo verificado y activado."
+                    securityIsError = false
+                }
+            } catch {
+                await MainActor.run {
+                    securityMessage = error.localizedDescription
+                    securityIsError = true
+                }
+            }
+            await MainActor.run { isUpdating2FA = false }
+        }
+    }
+    
+    private func disableEmail2FA() {
+        isUpdating2FA = true
+        securityMessage = nil
+        Task {
+            do {
+                try await store.setEmail2FAEnabled(false)
+                await MainActor.run {
+                    securityMessage = "2FA por correo desactivado."
+                    securityIsError = false
+                }
+            } catch {
+                await MainActor.run {
+                    email2FAToggle = store.isEmail2FAEnabled
+                    securityMessage = error.localizedDescription
+                    securityIsError = true
+                }
+            }
+            await MainActor.run { isUpdating2FA = false }
         }
     }
 }

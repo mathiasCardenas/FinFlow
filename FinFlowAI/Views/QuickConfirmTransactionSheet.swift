@@ -58,7 +58,7 @@ public struct QuickConfirmTransactionSheet: View {
     }
     
     private var liveRate: Double {
-        CurrencyConverterService.shared.getExchangeRate(
+        store.exchangeRate(
             from: currency,
             to: store.baseCurrency,
             source: .sunat,
@@ -293,8 +293,7 @@ public struct QuickConfirmTransactionSheet: View {
             }
             .onDisappear {
                 if !didSaveTransaction {
-                    store.markAssetProcessed(draft.assetID)
-                    ScreenshotAutoDetectorService.shared.recordDismissedFingerprint(draft.scanResult.fingerprint)
+                    store.dismissDetectedDraft(draft)
                 }
             }
             .alert("Movimiento Posiblemente Duplicado", isPresented: $showingDuplicateAlert) {
@@ -362,8 +361,7 @@ public struct QuickConfirmTransactionSheet: View {
     }
     
     private func discardDraft() {
-        store.markAssetProcessed(draft.assetID)
-        ScreenshotAutoDetectorService.shared.recordDismissedFingerprint(draft.scanResult.fingerprint)
+        store.dismissDetectedDraft(draft)
         onComplete()
         dismiss()
     }
