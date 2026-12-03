@@ -197,6 +197,13 @@ xcodebuild -project /Users/mathi/.gemini/antigravity/scratch/FinFlowAI/FinFlowAI
 * **Ficha en Vitrina Tecsup:** `[Enlace pendiente: Ficha en Vitrina Tecsup]`
 * **Diapositivas (Google Slides):** `[Enlace pendiente: Presentación en Google Slides]`
 
+### 👥 Equipo de Desarrollo:
+* **Cardenas Concha Mathias**
+* **Figueroa Cordova Marco**
+* **Flores Cama Adria**
+* **Tapara Haiku Ruberth**
+* **Huittocccollo Sucapuca Jeferson**
+
 ---
 
 ## 10. 📜 Historial de Cambios (Changelog)
