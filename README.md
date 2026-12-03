@@ -193,7 +193,7 @@ xcodebuild -project /Users/mathi/.gemini/antigravity/scratch/FinFlowAI/FinFlowAI
 | <img src="docs/screenshots/add_scanner.png" width="200" alt="Escáner OCR y PDF"/> | <img src="docs/screenshots/history.png" width="200" alt="Historial Multimoneda"/> | <img src="docs/screenshots/analytics.png" width="200" alt="Analytics y Proyección"/> | <img src="docs/screenshots/budgets.png" width="200" alt="Presupuestos y Cuentas"/> |
 | Cámara con galería directa, PDFKit y tasa Compra/Venta. | Filtros, buscador y badges de tasa + código de operación. | Proyección 30/60/90 días y simulador cambiario ±15%. | Límites mensuales sincronizados en la nube. |
 
-* **Video Demo en YouTube (3 a 5 min narrado):** `[Enlace pendiente: Video Demo en YouTube]`
+* **Video Demo en YouTube (3 a 5 min narrado):** [Ver Demo en YouTube](https://youtube.com/shorts/ClfeH5Sdmuc?si=E0701SOsAoqjC0b0)
 * **Ficha en Vitrina Tecsup:** `[Enlace pendiente: Ficha en Vitrina Tecsup]`
 * **Diapositivas (Google Slides):** `[Enlace pendiente: Presentación en Google Slides]`
 
